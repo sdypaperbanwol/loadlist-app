@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>상차 대기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="guard" class="overlay" style="z-index:120">
+  <div class="obox">
+    <b class="ot" id="guardT">확인 중입니다</b>
+    <p id="guardM">사용 가능 여부를 확인하고 있습니다.</p>
+    <button id="guardBtn" class="primary wide" style="display:none">다시 확인</button>
+  </div>
+</div>
+<div id="lock" class="overlay">
+  <div class="obox">
+    <b class="ot" id="lockT">상차 대기</b>
+    <p id="lockP">마스터키를 입력해 주세요.</p>
+    <input id="lockIn" type="password" inputmode="numeric" autocomplete="off" placeholder="*****">
+    <div id="lockMsg" class="lockmsg"></div>
+    <button id="lockBtn" class="primary wide">확인</button>
+    <button id="lockCancel" class="wide" style="display:none">취소</button>
+  </div>
+</div>
+
+<div id="siteBox" class="overlay" style="display:none">
+  <div class="obox">
+    <b class="ot">공장을 선택해 주세요</b>
+    <p>나중에 화면 위쪽에서 바꿀 수 있습니다.</p>
+    <button class="bigsite" data-site="banwol">반월</button>
+    <button class="bigsite" data-site="sihwa">시화</button>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheetbg" id="sheetBg"></div>
+  <div class="sheetpanel"><div class="grab"></div><button class="sheetx" id="sheetX">닫기</button><div id="sheetBody"></div></div>
+</div>
+
+<header>
+  <b class="ttl">배차·입차 현황</b>
+  <div class="hr" style="margin-left:auto">
+    <div class="hrb"><button id="btnGear" class="ghost">설정</button><button id="btnFetch" class="primary">조회</button></div>
+    <div id="stamp" class="stamp"></div>
+  </div>
+</header>
+<div id="status" class="status">설정에서 TMS·SCM 정보를 입력한 뒤 조회를 눌러 주세요.</div>
+
+<main>
+  <section id="tab-prod" class="tab active">
+    <div class="fnote" id="fnote"><span class="star">*</span> 2창고·외부 상차 필요</div>
+    <div id="orders"></div>
+  </section>
+
+  <section id="tab-grid" class="tab">
+    <div class="seg full" id="siteSeg"><button data-site="banwol">반월</button><button data-site="sihwa">시화</button></div>
+    <div class="pills" id="subTabs"></div>
+    <div class="ctl"><input id="wSearch" type="number" inputmode="numeric" placeholder="지폭 검색"><div class="chks"><label class="chk"><input type="checkbox" id="needOnly"> <span>필요한 것만</span></label><label class="chk"><input type="checkbox" id="only2"> <span id="only2Lbl">2창고만</span></label></div></div>
+    <div class="gridwrap"><table id="grid"></table></div>
+    <div id="whBox"></div>
+    <div class="legend"><span id="legendTxt"></span></div>
+  </section>
+
+  <section id="tab-raw" class="tab">
+    <div id="rawBox"></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="form">
+      <div class="formhd"><h2>설정</h2><button id="btnClose" class="ghost">닫기</button></div>
+      <h3>조회할 공장</h3>
+      <label class="chk"><input type="checkbox" id="siteBw" checked> 반월</label>
+      <label class="chk"><input type="checkbox" id="siteSh" checked> 시화</label>
+      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">해제한 공장은 재고를 조회하지 않고 재고 숫자도 보이지 않습니다.</div>
+      <h3>조회 간격</h3>
+      <div class="ivl" id="ivlBox">
+        <label><input type="radio" name="ivl" value="60"> 1분</label>
+        <label><input type="radio" name="ivl" value="120"> 2분</label>
+        <label><input type="radio" name="ivl" value="180"> 3분</label>
+        <label><input type="radio" name="ivl" value="300"> 5분</label>
+      </div>
+      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">조회 버튼을 누른 뒤 다시 누를 수 있을 때까지의 시간입니다. 자동으로 새로고침되지는 않습니다.</div>
+      <h3>창고 최대 적재량 (선택)</h3>
+      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">톤 단위로 입력합니다. 비워 두면 해당 창고의 적재율은 표시되지 않습니다.</div>
+      <div id="capaBox"></div>
+      <h3>TMS</h3>
+      <input id="tmsId" placeholder="TMS 아이디" autocomplete="off" autocapitalize="off">
+      <input id="tmsPw" type="password" placeholder="TMS 비밀번호" autocomplete="off">
+      <h3>SCM</h3>
+      <input id="scmId" placeholder="SCM 아이디" autocomplete="off" autocapitalize="off">
+      <input id="scmPw" type="password" placeholder="SCM 비밀번호" autocomplete="off">
+      <h3>scale (입차 현황 · 선택)</h3>
+      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">비워 두면 원료·부자재 탭의 입차 현황은 조회하지 않습니다. 주소는 공장별 관리자 주소(…/admin)를 입력합니다.</div>
+      <input id="scBwUrl" placeholder="반월 scale 주소" autocomplete="off" autocapitalize="off" inputmode="url">
+      <input id="scBwId" placeholder="반월 scale 아이디" autocomplete="off" autocapitalize="off">
+      <input id="scBwPw" type="password" placeholder="반월 scale 비밀번호" autocomplete="off">
+      <input id="scShUrl" placeholder="시화 scale 주소" autocomplete="off" autocapitalize="off" inputmode="url">
+      <input id="scShId" placeholder="시화 scale 아이디" autocomplete="off" autocapitalize="off">
+      <input id="scShPw" type="password" placeholder="시화 scale 비밀번호" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="saveCred" checked> 이 휴대폰에 저장 (앱 안에만 저장됩니다)</label>
+      <button id="btnSave" class="primary wide">저장하고 조회</button>
+      <button id="btnClear" class="wide">저장된 계정 삭제</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="prod" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>제품</span></button>
+  <button data-tab="raw"><svg viewBox="0 0 24 24"><path d="M3 15V9h11l3 3v3M3 15h2m12 0h4v-3l-4-3"/><circle cx="8" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg><span>원료·부자재</span></button>
+  <button data-tab="grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg><span>재고표</span></button>
+</nav>
+
+<script src="logic.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
