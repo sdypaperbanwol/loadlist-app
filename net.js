@@ -16,9 +16,18 @@
   function lowerKeys(h) { var o = {}; Object.keys(h || {}).forEach(function (k) { o[k.toLowerCase()] = h[k]; }); return o; }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  // 폰 앱 안의 기기 자체 통신(CapacitorHttp) 찾기. 못 찾으면 직접 등록해 본다.
+  function httpPlugin() {
+    var C = root.Capacitor; if (!C) return null;
+    if (C.Plugins && C.Plugins.CapacitorHttp) return C.Plugins.CapacitorHttp;
+    try { if (typeof C.registerPlugin === 'function') return C.registerPlugin('CapacitorHttp'); } catch (e) { }
+    return null;
+  }
+  function capInfo() { var C = root.Capacitor; return C ? ('Capacitor 있음, 플러그인: ' + Object.keys(C.Plugins || {}).join(',')) : 'Capacitor 없음'; }
+
   // opts: {url, method, headers, data, form}
   async function http(opts) {
-    var P = root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.CapacitorHttp;
+    var P = httpPlugin();
     var headers = Object.assign({}, opts.headers || {});
     var method = opts.method || 'GET';
     if (P) {
@@ -28,7 +37,7 @@
       return { status: res.status, headers: lowerKeys(res.headers), data: typeof res.data === 'string' ? tryJson(res.data) : res.data };
     }
     // PC에서 상차대기 프로그램(exe)으로 열었을 때: 요청을 그 프로그램이 대신 보냄 (브라우저는 다른 서버를 직접 못 부름)
-    if (root.location && /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname)) {
+    if (!root.Capacitor && root.location && /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname)) {
       var rr = await fetch('/relay', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Loadlist': '1' },
         body: JSON.stringify({ url: opts.url, method: method, headers: headers, data: opts.data, form: !!opts.form }) });
       var rj = null; try { rj = await rr.json(); } catch (e) { }
@@ -41,10 +50,15 @@
       if (opts.form) { headers['Content-Type'] = 'application/x-www-form-urlencoded'; init.body = new URLSearchParams(opts.data).toString(); }
       else { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.data); }
     }
-    var r = await fetch(opts.url, init);
-    var text = await r.text(), hd = {};
-    r.headers.forEach(function (v, k) { hd[k] = v; });
-    return { status: r.status, headers: lowerKeys(hd), data: tryJson(text) };
+    try {
+      var r = await fetch(opts.url, init);
+      var text = await r.text(), hd = {};
+      r.headers.forEach(function (v, k) { hd[k] = v; });
+      return { status: r.status, headers: lowerKeys(hd), data: tryJson(text) };
+    } catch (e) {
+      if (root.Capacitor) throw new Error('폰 통신 기능을 찾지 못했습니다 (' + capInfo() + ')');      // 앱 안인데 기기 통신을 못 쓰는 경우: 원인 확인용
+      throw e;
+    }
   }
 
   function todayStr() {
@@ -54,7 +68,7 @@
 
   // 원격 스위치 등 작은 JSON 읽기 (8초 안에 못 읽으면 실패)
   async function getJson(url) {
-    var P = root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.CapacitorHttp;
+    var P = httpPlugin();
     url += (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now();
     if (P) {
       var res = await P.request({ url: url, method: 'GET', headers: { 'Cache-Control': 'no-cache' }, connectTimeout: 8000, readTimeout: 8000 });
