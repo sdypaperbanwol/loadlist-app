@@ -1,0 +1,21 @@
+{
+  "appId": "com.banwol.loadlist",
+  "appName": "상차대기",
+  "webDir": "shell",
+  "server": {
+    "url": "https://sdypaperbanwol.github.io/loadlist-app/",
+    "allowNavigation": [
+      "sdypaperbanwol.github.io"
+    ],
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "CapacitorCookies": {
+      "enabled": true
+    }
+  }
+}
