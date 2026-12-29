@@ -278,11 +278,6 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
 .cols.rows .rc{order:var(--o,0)}
 .rc.hdc{position:static}
 .card2 .car{font-size:16px}
-.ftop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 2px}
-.fchips{display:flex;gap:6px;flex-wrap:wrap}
-.fchip{padding:6px 14px;font-weight:700;font-size:14px;color:var(--muted);background:#fff;border:1px solid var(--line)}
-.fchip.on{color:var(--sc);background:var(--st);border-color:var(--sc)}
-.ftop .fnote{padding:0;white-space:nowrap}
 /* 제품 카드 제자리 펼침 */
 .card2.open{margin-bottom:0;border-bottom-color:transparent !important}
 .inl{background:#fff;border:1px solid #dfe3ea;border-top:0;border-left:4px solid var(--sc);padding:4px 12px 12px;margin:0 0 8px}
@@ -304,6 +299,8 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
   .tab{padding:0 16px 16px}
   .tab>*,.tab>.seg.full,.tab>#whBox{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
   #tab-prod>*,#tab-raw>*{max-width:1280px}
+  #tab-prod>.seg,#tab-raw>.seg,#tab-prod>.fnote{max-width:760px}
+  #orders.cols.one,#rawBox.cols.one{max-width:760px}
   #orders.cols,#rawBox.cols{grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px}
   .cols.rows .rc{order:0}
   .form{max-width:680px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}

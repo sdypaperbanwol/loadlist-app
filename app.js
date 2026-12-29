@@ -2,11 +2,11 @@
   var L = window.Logic, N = window.Net, SITES = L.SITES;
   var $ = function (id) { return document.getElementById(id); };
   var KEY_IVL = 'loadlistInterval', IVL_OPTS = [60, 120, 180, 300];
-  var KEY = 'loadlistCfg', KEY_SITE = 'loadlistSite', KEY_OK = 'loadlistUnlocked', KEY_SITES = 'loadlistSites';
+  var KEY = 'loadlistCfg', KEY_SITE = 'loadlistSite', KEY_OK = 'loadlistUnlocked', KEY_SITES = 'loadlistSites', KEY_ALL = 'loadlistAll';
   var APP_VERSION = 4;
   var SWITCH_URL = 'https://raw.githubusercontent.com/sdypaperbanwol/loadlist-switch/main/status.json';
   var KEYHASH = 194154734;   // 마스터키 확인용 (간단한 잠금일 뿐 보안 장치는 아님)
-  var state = { rep: null, busy: false, req: 0, site: 'banwol', view: 'grade', gSel: null, whSel: 'main', timer: null, unlocked: false, prevTab: 'prod', lockMode: 'start', guardOk: 0, booted: false, scale: null, scaleErr: '', data: { banwol: null, sihwa: null }, stockSite: 'banwol', lastFetch: 0, cool: null };
+  var state = { rep: null, busy: false, req: 0, site: 'banwol', view: 'grade', gSel: null, whSel: 'main', timer: null, unlocked: false, prevTab: 'prod', lockMode: 'start', guardOk: 0, booted: false, scale: null, scaleErr: '', data: { banwol: null, sihwa: null }, stockSite: 'banwol', all: false, lastFetch: 0, cool: null };
 
   function hashKey(s) { var x = 5381; for (var i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return x; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -177,22 +177,27 @@
   function chip(text, cls) { return el('span', { class: 'chip ' + (cls || ''), text: text }); }
   function renderAll() { ensureStockSite(); use(state.stockSite); renderLabels(); renderOrders(); renderGateTab(); renderStock(); }
 
-  // 제품 화면 위쪽 공장 선택 칩 (설정의 '화면에 보일 공장'과 같은 값)
-  function setSiteVisible(id, on) {
-    var cur = enabledSites(), i = cur.indexOf(id);
-    if (on && i < 0) cur.push(id);
-    else if (!on && i >= 0) { if (cur.length <= 1) { setStatus('공장은 하나 이상 선택해야 합니다.', true); return false; } cur.splice(i, 1); }
-    setStatus(''); lsSet(KEY_SITES, JSON.stringify(Object.keys(SITES).filter(function (x) { return cur.indexOf(x) >= 0; })));
-    ensureStockSite(); renderAll(); return true;
+  // ───────── 공장 선택 버튼 줄 (제품·원료·재고표 공통, 하나만 선택. PC에는 '전체'도 있음) ─────────
+  function isPC() { return !!(window.matchMedia && window.matchMedia('(min-width:820px)').matches); }
+  function shownSites() {      // 지금 화면에 보여줄 공장
+    var en = enabledSites();
+    if (state.all && isPC() && en.length > 1) return en;
+    return [en.indexOf(state.stockSite) >= 0 ? state.stockSite : en[0]];
   }
-  function renderChips() {
-    var box = $('fchips'); if (!box) return;
-    var en = enabledSites(); box.textContent = '';
-    Object.keys(SITES).forEach(function (id) {
-      var on = en.indexOf(id) >= 0;
-      box.appendChild(el('button', { class: 'fchip s-' + id + (on ? ' on' : ''), text: (on ? '✓ ' : '') + SITES[id].name, onclick: function () { setSiteVisible(id, !on); } }));
+  function orderCount(id) { var d = state.data[id]; return d && d.rep ? d.rep['차량'].reduce(function (n, v) { return n + v['오더'].length; }, 0) : null; }
+  function gateTotal(id) { var g = gateCounts(id); return g ? g.raw + g.sub + g.wait : null; }
+  function renderSegs() {
+    var en = enabledSites();
+    [['segProd', orderCount], ['siteSeg', null], ['segRaw', gateTotal]].forEach(function (p) {
+      var box = $(p[0]); if (!box) return; box.textContent = '';
+      box.style.display = en.length > 1 ? '' : 'none';
+      en.forEach(function (id) {
+        var n = p[1] ? p[1](id) : null;
+        var on = p[0] === 'siteSeg' ? id === state.stockSite : (!state.all || !isPC()) && id === shownSites()[0];
+        box.appendChild(el('button', { class: on ? 'on' : '', text: SITES[id].name + (n === null ? '' : ' (' + n + ')'), onclick: function () { setSite(id); } }));
+      });
+      if (p[0] !== 'siteSeg' && isPC() && en.length > 1) box.appendChild(el('button', { class: state.all ? 'on' : '', text: '전체', onclick: function () { setAll(); } }));
     });
-    $('siteBw').checked = en.indexOf('banwol') >= 0; $('siteSh').checked = en.indexOf('sihwa') >= 0;
   }
 
   function renderLabels() {
@@ -200,8 +205,8 @@
     $('legendTxt').textContent = '노란 줄 = 재고 부족 · 줄을 누르면 해당 배차를 볼 수 있습니다';
     $('only2Lbl').textContent = s.ext.short + '만';
     var en = enabledSites();
-    $('siteSeg').style.display = en.length > 1 ? '' : 'none';
-    document.querySelectorAll('#siteSeg button').forEach(function (b) { b.style.display = en.indexOf(b.dataset.site) >= 0 ? '' : 'none'; b.classList.toggle('on', b.dataset.site === state.stockSite); });
+    $('siteBw').checked = en.indexOf('banwol') >= 0; $('siteSh').checked = en.indexOf('sihwa') >= 0;
+    renderSegs();
   }
 
   // 입차 중인 차 대수 (제품·원료·부자재)
@@ -465,8 +470,8 @@
   }
 
   function renderOrders() {
-    var box = $('orders'); box.textContent = ''; box.className = 'cols'; renderChips();
-    var vis = enabledSites();
+    var vis = shownSites();
+    var box = $('orders'); box.textContent = ''; box.className = 'cols' + (vis.length === 1 ? ' one' : '');
     $('fnote').style.display = vis.some(stockOn) ? '' : 'none';
     box.style.setProperty('--n', vis.length);
     vis.forEach(function (id) {
@@ -512,8 +517,8 @@
   }
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
-    var ids = enabledSites(), ds = ids.map(function (id) { return state.data[id]; });
-    box.style.setProperty('--n', ids.length);
+    var ids = shownSites(), ds = ids.map(function (id) { return state.data[id]; });
+    box.style.setProperty('--n', ids.length); box.classList.toggle('one', ids.length === 1);
     var ord = function (k, q) { return '--o:' + (k * 100 + q); };      // 폰(1열)에서는 공장별로 묶어서, PC(여러 열)에서는 같은 섹션이 같은 줄에 오게
     var isSub = function (g) { return /부자재/.test(g.kind || ''); };
     ids.forEach(function (id, k) {
@@ -687,15 +692,18 @@
   // ───────── 재고표 공장 전환 ─────────
   function setSite(id) {
     if (!SITES[id]) return;
+    state.all = false; lsSet(KEY_ALL, '0');
     state.stockSite = id; lsSet(KEY_SITE, id); state.gSel = null;
-    use(id); renderLabels(); renderStock();
+    renderAll();
   }
+  function setAll() { state.all = true; lsSet(KEY_ALL, '1'); renderAll(); }
 
   // ───────── 잠금·시작 ─────────
   function start() {
     state.unlocked = true; $('lock').style.display = 'none';
     var saved = lsGet(KEY_SITE);
     state.stockSite = SITES[saved] ? saved : 'banwol';
+    var sa = lsGet(KEY_ALL); state.all = sa === null ? isPC() : sa === '1';
     begin();
   }
   function begin() {
@@ -749,7 +757,7 @@
       ['tmsId', 'tmsPw', 'scmId', 'scmPw'].concat(scKeys().map(function (k) { return k[1]; })).forEach(function (id) { $(id).value = ''; });
       setStatus('저장된 계정을 삭제했습니다.'); updateScaleTab();
     });
-    document.querySelectorAll('#siteSeg button').forEach(function (b) { b.addEventListener('click', function () { setSite(b.dataset.site); }); });
+    if (window.matchMedia) { var mq = window.matchMedia('(min-width:820px)'); (mq.addEventListener ? mq.addEventListener('change', renderAll) : mq.addListener(renderAll)); }
     $('wSearch').addEventListener('input', renderStock);
     $('only2').addEventListener('change', renderStock);
     $('needOnly').addEventListener('change', renderStock);
