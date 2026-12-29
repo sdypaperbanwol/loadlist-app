@@ -1,0 +1,13 @@
+{
+  "loadlist": {
+    "version": "1.0",
+    "x64": {
+      "url": "https://raw.githubusercontent.com/sdypaperbanwol/loadlist-app/main/dist/loadlist_x64.exe",
+      "sha256": "6b73d580983404b26c49df38fd4f254580224b2ba21cfc0d947af4e77a0cd3eb"
+    },
+    "x86": {
+      "url": "https://raw.githubusercontent.com/sdypaperbanwol/loadlist-app/main/dist/loadlist_x86.exe",
+      "sha256": "79732304ee2d04f4643b1384097a648b637a8cf6e919fb51d01a48a6df34e5d7"
+    }
+  }
+}
