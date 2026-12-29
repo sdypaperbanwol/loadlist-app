@@ -40,13 +40,13 @@
     scKeys().forEach(function (k) { f[k[0]] = $(k[1]).value.trim(); });
     return f;
   }
-  // 조회·표시할 공장 (설정 탭에서 선택, 기본은 둘 다)
+  // 화면에 보여줄 공장 (설정 탭에서 선택, 기본은 전부). 조회는 선택과 상관없이 전부 한다
   function enabledSites() {
     var v; try { v = JSON.parse(lsGet(KEY_SITES) || 'null'); } catch (e) { v = null; }
     v = Array.isArray(v) ? v.filter(function (x) { return SITES[x]; }) : [];
     return v.length ? v : ['banwol', 'sihwa'];
   }
-  function stockOn(id) { var d = state.data[id]; return enabledSites().indexOf(id) >= 0 && !(d && d.rep && d.rep.noStock); }
+  function stockOn(id) { var d = state.data[id]; return !(d && d.rep && d.rep.noStock); }
   function ensureStockSite() { var en = enabledSites(); if (en.indexOf(state.stockSite) < 0) { state.stockSite = en[0]; state.gSel = null; } }
   // scale 주소·아이디·비밀번호를 (한 공장이라도) 다 입력했을 때만 '원료·부자재' 탭을 보여줌
   function scaleOn(f) { return SC_FIELDS.some(function (p) { return !!(f['scale_' + p[0] + '_url'] && f['scale_' + p[0] + '_id'] && f['scale_' + p[0] + '_pw']); }); }
@@ -141,9 +141,7 @@
         var rs = await Promise.allSettled([N.fetchOrders(SITES[id]), N.fetchScale(SITES[id])]);
         orders[id] = rs[0]; scales[id] = rs[1];
       }));
-      var en = enabledSites();
       for (var i = 0; i < ids.length; i++) {      // SCM 로그인이 겹치지 않게 공장별로 차례로
-        if (en.indexOf(ids[i]) < 0) { stocks[ids[i]] = { ok: true, skip: true, v: { main: {}, ext: {}, extBy: {} } }; continue; }   // 해제한 공장은 재고 조회 안 함
         try { stocks[ids[i]] = { ok: true, v: await N.fetchStock(SITES[ids[i]]) }; } catch (e) { stocks[ids[i]] = { ok: false, e: e }; }
       }
     }
@@ -426,8 +424,10 @@
 
   function renderOrders() {
     var box = $('orders'); box.textContent = ''; box.className = 'cols';
-    $('fnote').style.display = (stockOn('banwol') || stockOn('sihwa')) ? '' : 'none';
-    ['banwol', 'sihwa'].forEach(function (id) {
+    var vis = enabledSites();
+    $('fnote').style.display = vis.some(stockOn) ? '' : 'none';
+    box.style.setProperty('--n', vis.length); box.style.setProperty('--ci', vis.length === 1 ? 3 : vis.length === 2 ? 2 : 1);
+    vis.forEach(function (id) {
       var d = state.data[id], rep = d && d.rep, site = SITES[id];
       var col = el('div', { class: 'col s-' + id });
       box.appendChild(col);
@@ -470,11 +470,13 @@
   }
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
-    var ids = ['banwol', 'sihwa'], ds = ids.map(function (id) { return state.data[id]; });
+    var ids = enabledSites(), ds = ids.map(function (id) { return state.data[id]; });
+    box.style.setProperty('--n', ids.length);
+    var ord = function (k, q) { return '--o:' + (k * 100 + q); };      // 폰(1열)에서는 공장별로 묶어서, PC(여러 열)에서는 같은 섹션이 같은 줄에 오게
     var isSub = function (g) { return /부자재/.test(g.kind || ''); };
     ids.forEach(function (id, k) {
       var d = ds[k], sc = d && d.scale, site = SITES[id];
-      var cell = el('div', { class: 'rc hdc s-' + id });
+      var cell = el('div', { class: 'rc hdc s-' + id, style: ord(k, 0) });
       var cnt = sc ? '원료 ' + sc.rawIn.length + ' · 대기 ' + sc.arrival.length + ' · 부자재 ' + sc.prodIn.filter(isSub).length : '';
       cell.appendChild(colHead(site.name, [cnt]));
       if (d && d.scaleErr) cell.appendChild(el('div', { class: 'gate-note', text: d.scaleErr }));
@@ -486,22 +488,22 @@
       ['원료 입차 중', 'raw', function (sc) { return sc.rawIn; }],
       ['부자재 입차 중', 'sub', function (sc) { return sc.prodIn.filter(isSub); }],
     ];
-    secs.forEach(function (sec) {
+    secs.forEach(function (sec, si) {
       var rowsOf = ids.map(function (id, k) { var sc = ds[k] && ds[k].scale; return sc ? sec[2](sc) : null; });
       ids.forEach(function (id, k) {
-        var cell = el('div', { class: 'rc s-' + id });
+        var cell = el('div', { class: 'rc s-' + id, style: ord(k, 10 + si * 2) });
         cell.appendChild(el('div', { class: 'gate-h gh-' + sec[1] }, el('span', { text: sec[0] }), el('small', { text: rowsOf[k] ? rowsOf[k].length + '대' : '' })));
         box.appendChild(cell);
       });
       ids.forEach(function (id, k) {
-        var cell = el('div', { class: 'rc s-' + id }), list = el('div', { class: 'gate-list' }), rows = rowsOf[k];
+        var cell = el('div', { class: 'rc s-' + id, style: ord(k, 11 + si * 2) }), list = el('div', { class: 'gate-list' }), rows = rowsOf[k];
         if (!rows) list.appendChild(el('div', { class: 'gate-e', text: (ds[k] && ds[k].scaleOff) ? '설정 탭에서 scale 주소·계정을 입력하면 표시됩니다.' : '조회 후 표시됩니다.' }));
         else if (!rows.length) list.appendChild(el('div', { class: 'gate-e', text: '없습니다.' }));
         else rows.forEach(function (g) { list.appendChild(gateRow(g, pcs[id])); });
         cell.appendChild(list); box.appendChild(cell);
       });
     });
-    box.appendChild(el('div', { class: 'status', style: 'grid-column:1/-1', text: '색이 칠해진 줄 = 제품 탭에 배차된 차량 · 1111 같은 시험용 번호는 제외됩니다.' }));
+    box.appendChild(el('div', { class: 'status', style: 'grid-column:1/-1;order:9999', text: '색이 칠해진 줄 = 제품 탭에 배차된 차량 · 1111 같은 시험용 번호는 제외됩니다.' }));
   }
 
   // ───────── 재고표 ─────────
