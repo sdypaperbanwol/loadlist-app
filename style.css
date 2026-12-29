@@ -302,7 +302,7 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:8px;padding:10px 12px;font-size:14px}
   nav button.on{background:#eef1ff;box-shadow:inset 3px 0 0 var(--accent)}
   .tab{padding:0 16px 16px}
-  .tab>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+  .tab>*,.tab>.seg.full{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
   .form{max-width:680px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
   .form>*{grid-column:1/-1}
   .form>input:not([type=checkbox]){grid-column:auto}
