@@ -389,7 +389,7 @@
     }
     var g = gateOf(car, state.site);
     var sub = [o['납품처'], (o._tags || []).join(' · ')].filter(Boolean).join(' · ');
-    showDetail((und ? '미배차' : car) + ' · ' + o['상태'], sub, nodes, host);
+    showDetail(und ? '차량 미정' : car + ' · ' + o['상태'], sub, nodes, host);
   }
 
   function stockSheet(id) {
@@ -457,9 +457,7 @@
     var shown = tags.slice(0, 2).map(function (t) { return el('span', { class: 'tg ' + t[1], text: t[0] }); });
     if (tags.length > 2) shown.push(el('span', { class: 'tg more', text: '+' + (tags.length - 2) }));
     return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), onclick: function () { toggleInline(this, id, v, o); } },
-      el('div', { class: 'l1' }, el('span', { class: 'car', text: und ? '차량 미정' : v['차량'] }), el('span', { class: 'badge st-' + label, text: SHORT[label] || label }), o['2공장필수있음'] && stockOn(id) ? el('span', { class: 'star', text: '*' }) : null),
-      el('div', { class: 'l2' }, shown),
-      el('div', { class: 'l3', text: o['납품처'] || '' }),
+      el('div', { class: 'l1' }, el('span', { class: 'car', text: und ? '차량 미정' : v['차량'] }), el('span', { class: 'badge st-' + label, text: SHORT[label] || label }), shown, el('span', { class: 'l3', text: o['납품처'] || '' }), o['2공장필수있음'] && stockOn(id) ? el('span', { class: 'star', text: '*' }) : null),
       el('div', { class: 'prog' }, el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%;background:' + col })), el('span', { style: 'color:' + (done > 0 ? col : 'var(--muted)'), text: done + '/' + plan + '롤' })));
   }
   function colHead(name, lines) {
@@ -470,6 +468,7 @@
     var box = $('orders'); box.textContent = ''; box.className = 'cols'; renderChips();
     var vis = enabledSites();
     $('fnote').style.display = vis.some(stockOn) ? '' : 'none';
+    box.style.setProperty('--n', vis.length);
     vis.forEach(function (id) {
       var d = state.data[id], rep = d && d.rep, site = SITES[id];
       var col = el('div', { class: 'col s-' + id });
@@ -514,6 +513,7 @@
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
     var ids = enabledSites(), ds = ids.map(function (id) { return state.data[id]; });
+    box.style.setProperty('--n', ids.length);
     var ord = function (k, q) { return '--o:' + (k * 100 + q); };      // 폰(1열)에서는 공장별로 묶어서, PC(여러 열)에서는 같은 섹션이 같은 줄에 오게
     var isSub = function (g) { return /부자재/.test(g.kind || ''); };
     ids.forEach(function (id, k) {

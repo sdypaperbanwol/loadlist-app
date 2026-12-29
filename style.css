@@ -302,7 +302,10 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:8px;padding:10px 12px;font-size:14px}
   nav button.on{background:#eef1ff;box-shadow:inset 3px 0 0 var(--accent)}
   .tab{padding:0 16px 16px}
-  .tab>*,.tab>.seg.full{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+  .tab>*,.tab>.seg.full,.tab>#whBox{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+  #tab-prod>*,#tab-raw>*{max-width:1280px}
+  #orders.cols,#rawBox.cols{grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px}
+  .cols.rows .rc{order:0}
   .form{max-width:680px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
   .form>*{grid-column:1/-1}
   .form>input:not([type=checkbox]){grid-column:auto}
@@ -310,3 +313,10 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
   .ctl{display:flex;align-items:center;gap:14px}
   .ctl .chks{padding-top:0}
 }
+
+/* v15: 카드는 2줄 (윗줄: 차량·상태·태그·납품처, 아랫줄: 진행 막대) */
+.card2{height:auto;padding:9px 10px 9px 9px;gap:8px;justify-content:flex-start}
+.card2 .l1{gap:6px;padding-right:14px}
+.card2 .l1 .tg{flex:none}
+.card2 .l1 .l3{flex:1 1 0;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card2 .l1 .star{top:3px}
