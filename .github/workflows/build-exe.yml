@@ -1,14 +1,28 @@
 name: PC 프로그램 exe 만들기
 # 수동 실행 전용 (Actions 탭 → "PC 프로그램 exe 만들기" → Run workflow).
-# loadlist_proxy.py 로 exe 2개(64비트·32비트, Python 3.8)를 만들고, 켜지는지 점검한 뒤 Artifacts 로 올린다.
+# loadlist_proxy.py 의 VERSION 으로 exe 2개(64비트·32비트, Python 3.8)를 만들고 켜지는지 점검한 뒤
+# dist/ 에 올리고, 캐시(약 5분)가 지나기를 기다렸다가 version.json 을 올린다 (exe 먼저, version.json 나중 순서 유지).
+# → 이미 켜 둔 PC 들은 다음에 켤 때 스스로 새 버전을 받아 교체한다. 처음 설치용 exe 는 Artifacts(loadlist-exe)로도 받을 수 있다.
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: 버전 읽기
+        shell: pwsh
+        run: |
+          $m = Select-String -Path loadlist_proxy.py -Pattern '^VERSION\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $v = $m.Matches[0].Groups[1].Value
+          if(-not $v){ throw "VERSION 을 찾지 못했습니다" }
+          "VER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "버전: $v"
 
       - uses: actions/setup-python@v5
         with:
@@ -41,7 +55,7 @@ jobs:
             Start-Process -FilePath $exe -ArgumentList "--selftest",$out -Wait -NoNewWindow
             $t = (Get-Content $out -Raw).Trim()
             "$b : $t"
-            if($t -notmatch "^LOADLIST_OK "){ throw "$b selftest 실패: $t" }
+            if($t -notmatch ("^LOADLIST_OK " + [regex]::Escape($env:VER) + " ")){ throw "$b selftest 실패: $t" }
           }
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Copy-Item $env:RUNNER_TEMP\loadlist_x64.exe out\loadlist_x64.exe
@@ -51,3 +65,29 @@ jobs:
         with:
           name: loadlist-exe
           path: out/*.exe
+
+      - name: exe 올리기 (먼저)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $env:RUNNER_TEMP\loadlist_x64.exe dist\loadlist_x64.exe -Force
+          Copy-Item $env:RUNNER_TEMP\loadlist_x86.exe dist\loadlist_x86.exe -Force
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add dist/loadlist_x64.exe dist/loadlist_x86.exe
+          git commit -m "PC 프로그램 exe $env:VER 빌드"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: 캐시가 지나기를 기다림 (6분)
+        shell: pwsh
+        run: Start-Sleep -Seconds 360
+
+      - name: version.json 올리기 (나중)
+        shell: pwsh
+        run: |
+          python make_release.py $env:VER dist\loadlist_x64.exe dist\loadlist_x86.exe
+          git add version.json
+          git commit -m "version.json $env:VER"
+          git pull --rebase origin main
+          git push origin HEAD:main

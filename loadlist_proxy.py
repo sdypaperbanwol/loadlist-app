@@ -18,6 +18,8 @@ import sys
 import json
 import time
 import ssl
+import hashlib
+import struct
 import threading
 import subprocess
 import webbrowser
@@ -39,6 +41,9 @@ FETCH_TIMEOUT = 5
 UPSTREAM_TIMEOUT = 30
 MAX_BODY = 2 * 1024 * 1024
 MUTEX_NAME = "Local\\loadlist_proxy"
+MANIFEST_URL = "https://raw.githubusercontent.com/sdypaperbanwol/loadlist-app/main/version.json"   # 자동 업데이트 정보
+PRODUCT = "loadlist"                  # version.json 안에서 이 프로그램의 항목 이름
+UPDATE_SKIP_FILE = "loadlist_update_skip.json"
 
 
 def exe_dir():
@@ -402,7 +407,125 @@ def acquire_single():
 
 
 def _exe_bits():
-    return 64 if sys.maxsize > 2 ** 32 else 32
+    return struct.calcsize("P") * 8
+
+
+# ───────── 프록시 자동 업데이트 (exe 전용) ─────────
+# 켜져 있는 동안 뒤에서 GitHub 의 version.json 을 읽어, 새 버전이 있으면 새 exe 를 받아 검증한 뒤
+# 현재 exe 를 .old 로 바꾸고 새 exe 를 원래 이름으로 저장한다. 창은 건드리지 않고, 다음에 켤 때 새 버전으로 켜진다.
+def _ver_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).strip().split("."))
+    except Exception:
+        return None
+
+
+def _read_url(url, timeout, binary=False):
+    sep = "&" if "?" in url else "?"
+    full = url if url.startswith("file:") else "%s%st=%d" % (url, sep, int(time.time()))
+    req = urllib.request.Request(full, headers={"User-Agent": "loadlist-proxy", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=timeout, context=get_ssl_ctx()) as r:
+        return r.read() if binary else r.read().decode("utf-8")
+
+
+def selftest_exe(path, timeout=60):
+    """받은 exe 가 실제로 켜지는지 확인한다 (켜서 버전만 파일에 쓰고 바로 끝나게 한다)"""
+    out = path + ".selftest"
+    try:
+        if os.path.exists(out):
+            os.remove(out)
+        subprocess.run([path, "--selftest", out], timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        with open(out, encoding="utf-8") as f:
+            return f.read().startswith("LOADLIST_OK")
+    except Exception as e:
+        log("자체 점검 실패: %s" % e)
+        return False
+    finally:
+        try:
+            os.remove(out)
+        except Exception:
+            pass
+
+
+def check_and_update(exe_path, manifest_url=None, bits=None, cur=None, selftest=None):
+    """새 버전이 있으면 받아서 교체한다. 결과 문자열을 돌려준다 (로그·시험용)"""
+    cur = cur or VERSION
+    bits = bits or _exe_bits()
+    selftest = selftest or selftest_exe
+    d = os.path.dirname(exe_path)
+    if not os.access(d, os.W_OK):
+        return "skip:no-write"
+    try:
+        man = json.loads(_read_url(manifest_url or MANIFEST_URL, 4)).get(PRODUCT) or {}
+    except Exception as e:
+        return "skip:manifest %s" % e
+    newv = man.get("version")
+    if not _ver_tuple(newv) or not _ver_tuple(cur) or _ver_tuple(newv) <= _ver_tuple(cur):
+        return "uptodate"
+    try:
+        with open(os.path.join(DATA_DIR, UPDATE_SKIP_FILE), encoding="utf-8") as f:
+            if (json.load(f) or {}).get("version") == newv:
+                return "skip:failed-before"
+    except Exception:
+        pass
+    item = man.get("x64" if bits == 64 else "x86") or {}
+    url, sha = item.get("url"), str(item.get("sha256") or "").lower()
+    if not url or len(sha) != 64:
+        return "skip:no-entry"
+    new_path = exe_path + ".new"
+    try:
+        data = _read_url(url, 120, binary=True)
+        if hashlib.sha256(data).hexdigest() != sha:
+            raise ValueError("해시 불일치")
+        with open(new_path, "wb") as f:
+            f.write(data)
+        if not selftest(new_path):
+            raise ValueError("새 exe 가 켜지지 않음")
+        old_path = exe_path + ".old"
+        if os.path.exists(old_path):
+            os.remove(old_path)
+        os.replace(exe_path, old_path)            # 실행 중인 exe 도 이름은 바꿀 수 있다
+        try:
+            os.replace(new_path, exe_path)
+        except Exception:
+            os.replace(old_path, exe_path)        # 실패하면 원래대로
+            raise
+        log("업데이트 완료 %s -> %s (다음에 켜면 새 버전)" % (cur, newv))
+        return "updated:%s" % newv
+    except Exception as e:
+        log("업데이트 실패 %s: %s" % (newv, e))
+        try:
+            with open(os.path.join(DATA_DIR, UPDATE_SKIP_FILE), "w", encoding="utf-8") as f:
+                json.dump({"version": newv}, f)
+        except Exception:
+            pass
+        try:
+            if os.path.exists(new_path):
+                os.remove(new_path)
+        except Exception:
+            pass
+        return "failed:%s" % e
+
+
+def cleanup_old_exe():
+    try:
+        if getattr(sys, "frozen", False):
+            o = sys.executable + ".old"
+            if os.path.exists(o):
+                os.remove(o)
+    except Exception:
+        pass
+
+
+def background_update():
+    time.sleep(8)   # 화면이 뜨는 동안은 건드리지 않는다
+    try:
+        if getattr(sys, "frozen", False):
+            r = check_and_update(os.path.abspath(sys.executable))
+            if not r.startswith("uptodate"):
+                log("자동 업데이트: %s" % r)
+    except Exception as e:
+        log("자동 업데이트 오류: %s" % e)
 
 
 def main():
@@ -415,6 +538,7 @@ def main():
             return 0
         except Exception:
             return 1
+    cleanup_old_exe()
     if not acquire_single():
         return 0
     server = None
@@ -432,7 +556,8 @@ def main():
     threading.Thread(target=watchdog, args=(server,), daemon=True).start()
     threading.Thread(target=get_ssl_ctx, daemon=True).start()
     open_window("http://127.0.0.1:%d/" % state["port"])
-    log("시작 포트 %s" % state["port"])
+    log("시작 포트 %s (버전 %s)" % (state["port"], VERSION))
+    threading.Thread(target=background_update, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
