@@ -1,5 +1,61 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>상차대기</title>
-<style>body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font:16px sans-serif;color:#555;background:#fff}</style>
-</head><body>화면을 불러오는 중입니다…</body></html>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,"Noto Sans KR",sans-serif;background:#f4f5f7;color:#14171c}
+#ld{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;text-align:center;padding:24px}
+#ld b{font-size:18px}
+#ld p{color:#4b5563;margin:0;line-height:1.5;white-space:pre-line}
+#ld button{padding:10px 24px;font-size:15px;border:0;border-radius:4px;background:#2f4fd4;color:#fff;display:none}
+</style>
+</head>
+<body>
+<div id="ld"><b>상차 대기</b><p id="ldm">화면을 불러오는 중입니다...</p><button id="ldb">다시 시도</button></div>
+<script>
+// 이 파일은 껍데기입니다. 화면 파일(index.html·style.css·logic.js·net.js·app.js)은 켤 때마다 GitHub에서 새로 받아 보여줍니다.
+// GitHub에 파일을 올리면 앱을 열자마자 반영됩니다. 껍데기를 바꿀 때만 APK를 다시 만드세요.
+var BASE = window.__BASE || "https://raw.githubusercontent.com/sdypaperbanwol/loadlist-app/main/";
+var FILES = ["index.html", "style.css", "logic.js", "net.js", "app.js"];
+var KEY = "llHtml";
+function stamp(){ return Math.floor(Date.now() / 60000); }
+async function get(f){
+  var r = await fetch(BASE + f + "?t=" + stamp(), {cache: "no-store"});
+  var t = await r.text();
+  if(!r.ok || !t) throw new Error(f);
+  return t;
+}
+function build(p){
+  var h = p["index.html"];
+  h = h.replace('<link rel="stylesheet" href="style.css">', function(){ return "<style>" + p["style.css"] + "</style>"; });
+  ["logic.js", "net.js", "app.js"].forEach(function(n){
+    h = h.replace('<script src="' + n + '"></scr' + 'ipt>', function(){ return "<script>" + p[n] + "</scr" + "ipt>"; });
+  });
+  return h;
+}
+function ok(h){ return typeof h === "string" && h.indexOf('id="btnFetch"') >= 0 && h.indexOf('src="app.js"') < 0 && h.indexOf('href="style.css"') < 0; }
+function show(h){ document.open(); document.write(h); document.close(); }
+async function load(){
+  var m = document.getElementById("ldm"), b = document.getElementById("ldb");
+  b.style.display = "none"; m.textContent = "화면을 불러오는 중입니다...";
+  var html = null;
+  for(var i = 0; i < 2 && !html; i++){
+    try{
+      var got = await Promise.all(FILES.map(get)), p = {};
+      FILES.forEach(function(f, k){ p[f] = got[k]; });
+      var h = build(p);
+      if(ok(h)) html = h;
+    }catch(e){}
+    if(!html && i === 0) await new Promise(function(f){ setTimeout(f, 1200); });
+  }
+  if(html){ try{ localStorage.setItem(KEY, html); }catch(e){} show(html); return; }
+  var c = null; try{ c = localStorage.getItem(KEY); }catch(e){}
+  if(ok(c)){ show(c); return; }
+  m.textContent = "화면을 불러오지 못했습니다.\n인터넷 연결을 확인해 주십시오."; b.style.display = "inline-block";
+}
+document.getElementById("ldb").onclick = load;
+load();
+</script>
+</body>
+</html>
