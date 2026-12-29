@@ -358,9 +358,10 @@
     await scaleLogin(site, cfg);
     var base = cfg.url + '/';
     var jobs = [
-      ['arrival', '원료 도착 대기', base + 'getArrivalList.do'],
+      ['arrival', '원료 대기 중', base + 'getArrivalList.do'],
       ['rawIn', '원료 입차 중', base + 'getVehicleList.do?srchInsyaj=&srchInsimp=&srchInserr=&srchInsetc='],
-      ['prodIn', '제품 입차 중', base + 'searchIncomingList.do?searchDay=' + todayStr() + '&productClassification=00&carnum='],
+      ['prodIn', '부자재 입차 중', base + 'searchIncomingList.do?searchDay=' + todayStr() + '&productClassification=00&carnum='],
+      ['prod', '제품 입차 중', base + 'searchIncomingList.do?searchDay=' + todayStr() + '&productClassification=02&carnum='],      // 02 = 제품
     ];
     var res = await Promise.all(jobs.map(async function (j) {
       try {
@@ -377,6 +378,7 @@
       arrival: res[0].ok ? pick(res[0].list, 'CARNUM', 'RESTIM') : [],
       rawIn: res[1].ok ? pick(res[1].list, 'CARNUM', 'INTIME') : [],
       prodIn: res[2].ok ? pick(res[2].list, 'CARNUM', 'INTIME', function (o, r) { o.plant = String(r.PLNTNM || ''); o.kind = String(r.WEITEM || r.WEICLA || ''); }) : [],
+      prod: res[3].ok ? pick(res[3].list, 'CARNUM', 'INTIME') : [],
       failed: failed,
     };
   }

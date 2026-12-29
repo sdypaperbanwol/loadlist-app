@@ -190,7 +190,7 @@ nav button.stk.on{background:#e0e6ff}
 .col .empty{padding:18px 0}
 .gate-h{margin:10px 2px 5px;font-size:13px}
 .gate-h span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gc,#999);margin-right:6px}
-.gh-wait{--gc:#d97706}.gh-raw{--gc:#2563eb}.gh-sub{--gc:#7c3aed}
+.gh-prod{--gc:#059669}.gh-wait{--gc:#d97706}.gh-raw{--gc:#2563eb}.gh-sub{--gc:#7c3aed}
 .col .gate-r{padding:8px 9px;gap:6px}
 .col .gate-r b{font-size:15px}
 .col .gate-r .t{font-size:13px}

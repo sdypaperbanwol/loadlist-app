@@ -50,7 +50,7 @@
   }
   function stockOn(id) { var d = state.data[id]; return !(d && d.rep && d.rep.noStock); }
   function ensureStockSite() { var en = enabledSites(); if (en.indexOf(state.stockSite) < 0) { state.stockSite = en[0]; state.gSel = null; } }
-  // scale 주소·아이디·비밀번호를 (한 공장이라도) 다 입력했을 때만 '원료·부자재' 탭을 보여줌
+  // scale 주소·아이디·비밀번호를 (한 공장이라도) 다 입력했을 때만 '계근' 탭을 보여줌
   function scaleOn(f) { return SC_FIELDS.some(function (p) { return !!(f['scale_' + p[0] + '_url'] && f['scale_' + p[0] + '_id'] && f['scale_' + p[0] + '_pw']); }); }
   function updateScaleTab() {
     var on = scaleOn(readForm()), b = document.querySelector('nav button[data-tab="raw"]');
@@ -177,7 +177,7 @@
   function chip(text, cls) { return el('span', { class: 'chip ' + (cls || ''), text: text }); }
   function renderAll() { ensureStockSite(); use(state.stockSite); renderLabels(); renderOrders(); renderGateTab(); renderStock(); }
 
-  // ───────── 공장 선택 버튼 줄 (제품·원료·재고표 공통, 하나만 선택. PC에는 '전체'도 있음) ─────────
+  // ───────── 공장 선택 버튼 줄 (출하·계근·제품 재고 공통, 하나만 선택. PC에는 '전체'도 있음) ─────────
   function isPC() { return !!(window.matchMedia && window.matchMedia('(min-width:820px)').matches); }
   function shownSites() {      // 지금 화면에 보여줄 공장
     var en = enabledSites();
@@ -185,7 +185,7 @@
     return [en.indexOf(state.stockSite) >= 0 ? state.stockSite : en[0]];
   }
   function orderCount(id) { var d = state.data[id]; return d && d.rep ? d.rep['차량'].reduce(function (n, v) { return n + v['오더'].length; }, 0) : null; }
-  function gateTotal(id) { var g = gateCounts(id); return g ? g.raw + g.sub + g.wait : null; }
+  function gateTotal(id) { var g = gateCounts(id); return g ? g.prodN + g.raw + g.sub + g.wait : null; }
   function renderSegs() {
     var en = enabledSites();
     [['segProd', orderCount], ['siteSeg', null], ['segRaw', gateTotal]].forEach(function (p) {
@@ -215,7 +215,7 @@
     if (!sc) return null;
     var prod = 0, sub = 0;
     sc.prodIn.forEach(function (g) { if (/부자재/.test(g.kind || '')) sub++; else prod++; });
-    return { prod: prod, raw: sc.rawIn.length, sub: sub, wait: sc.arrival.length };
+    return { prod: prod, prodN: (sc.prod || []).length, raw: sc.rawIn.length, sub: sub, wait: sc.arrival.length };
   }
   // ───────── 아래에서 올라오는 상세 ─────────
   function openSheet(title, sub, nodes) {
@@ -499,21 +499,21 @@
     });
   }
 
-  // ───────── 원료·부자재 (scale 서버: 차량번호·입차시각만) ─────────
+  // ───────── 계근 (scale 서버: 제품·원료·부자재 입차 — 차량번호·입차시각만) ─────────
   function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   function elapsed(t) {
     var m = /^(\d\d):(\d\d)$/.exec(t || ''); if (!m) return '';
     var d = nowMin() - (+m[1] * 60 + +m[2]); if (d < 0) d += 1440;
     return d + '분';
   }
-  function prodCars(id) {      // 제품 탭에 배차되어 있는 차량 (뒤 4자리)
+  function prodCars(id) {      // 출하 탭에 배차되어 있는 차량 (뒤 4자리)
     var d = state.data[id], set = {};
     if (d && d.rep) d.rep['차량'].forEach(function (v) { if (v['차량'] && v['오더'].some(function (o) { return o.dispatched !== false; })) set[last4(v['차량'])] = 1; });
     return set;
   }
-  function gateRow(g, pc) {
+  function gateRow(g, pc, noTag) {
     var hp = pc && pc[g.car];
-    return el('div', { class: 'gate-r' + (hp ? ' hp' : '') }, el('b', { text: g.car }), hp ? el('span', { class: 'hpt', text: '제품' }) : null, el('span', { class: 't', text: g.time }), el('span', { class: 'el', text: elapsed(g.time) }));
+    return el('div', { class: 'gate-r' + (hp ? ' hp' : '') }, el('b', { text: g.car }), hp && !noTag ? el('span', { class: 'hpt', text: '제품' }) : null, el('span', { class: 't', text: g.time }), el('span', { class: 'el', text: elapsed(g.time) }));
   }
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
@@ -524,15 +524,16 @@
     ids.forEach(function (id, k) {
       var d = ds[k], sc = d && d.scale, site = SITES[id];
       var cell = el('div', { class: 'rc hdc s-' + id, style: ord(k, 0) });
-      var cnt = sc ? '원료 ' + sc.rawIn.length + ' · 대기 ' + sc.arrival.length + ' · 부자재 ' + sc.prodIn.filter(isSub).length : '';
+      var cnt = sc ? '제품 ' + (sc.prod || []).length + ' · 원료 ' + sc.rawIn.length + ' · 대기 ' + sc.arrival.length + ' · 부자재 ' + sc.prodIn.filter(isSub).length : '';
       cell.appendChild(colHead(site.name, [cnt]));
       if (d && d.scaleErr) cell.appendChild(el('div', { class: 'gate-note', text: d.scaleErr }));
       box.appendChild(cell);
     });
     var pcs = {}; ids.forEach(function (id) { pcs[id] = prodCars(id); });
     var secs = [
-      ['원료 도착 대기', 'wait', function (sc) { return sc.arrival; }],
+      ['제품 입차 중', 'prod', function (sc) { return sc.prod || []; }],
       ['원료 입차 중', 'raw', function (sc) { return sc.rawIn; }],
+      ['원료 대기 중', 'wait', function (sc) { return sc.arrival; }],
       ['부자재 입차 중', 'sub', function (sc) { return sc.prodIn.filter(isSub); }],
     ];
     secs.forEach(function (sec, si) {
@@ -546,11 +547,11 @@
         var cell = el('div', { class: 'rc s-' + id, style: ord(k, 11 + si * 2) }), list = el('div', { class: 'gate-list' }), rows = rowsOf[k];
         if (!rows) list.appendChild(el('div', { class: 'gate-e', text: (ds[k] && ds[k].scaleOff) ? '설정 탭에서 scale 주소·계정을 입력하면 표시됩니다.' : '조회 후 표시됩니다.' }));
         else if (!rows.length) list.appendChild(el('div', { class: 'gate-e', text: '없습니다.' }));
-        else rows.forEach(function (g) { list.appendChild(gateRow(g, pcs[id])); });
+        else rows.forEach(function (g) { list.appendChild(gateRow(g, pcs[id], sec[1] === 'prod')); });
         cell.appendChild(list); box.appendChild(cell);
       });
     });
-    box.appendChild(el('div', { class: 'status', style: 'grid-column:1/-1;order:9999', text: '색이 칠해진 줄 = 제품 탭에 배차된 차량 · 1111 같은 시험용 번호는 제외됩니다.' }));
+    box.appendChild(el('div', { class: 'status', style: 'grid-column:1/-1;order:9999', text: '색이 칠해진 줄 = 출하 탭에 배차된 차량 · 1111 같은 시험용 번호는 제외됩니다.' }));
   }
 
   // ───────── 재고표 ─────────

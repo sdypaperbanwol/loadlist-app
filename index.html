@@ -95,7 +95,7 @@
       <input id="scmId" placeholder="SCM 아이디" autocomplete="off" autocapitalize="off">
       <input id="scmPw" type="password" placeholder="SCM 비밀번호" autocomplete="off">
       <h3>scale (입차 현황 · 선택)</h3>
-      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">비워 두면 원료·부자재 탭의 입차 현황은 조회하지 않습니다. 주소는 공장별 관리자 주소(…/admin)를 입력합니다.</div>
+      <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">비워 두면 계근 탭의 입차 현황은 조회하지 않습니다. 주소는 공장별 관리자 주소(…/admin)를 입력합니다.</div>
       <input id="scBwUrl" placeholder="반월 scale 주소" autocomplete="off" autocapitalize="off" inputmode="url">
       <input id="scBwId" placeholder="반월 scale 아이디" autocomplete="off" autocapitalize="off">
       <input id="scBwPw" type="password" placeholder="반월 scale 비밀번호" autocomplete="off">
@@ -110,9 +110,9 @@
 </main>
 
 <nav>
-  <button data-tab="prod" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>제품</span></button>
-  <button data-tab="raw"><svg viewBox="0 0 24 24"><path d="M3 15V9h11l3 3v3M3 15h2m12 0h4v-3l-4-3"/><circle cx="8" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg><span>원료·부자재</span></button>
-  <button data-tab="grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg><span>재고표</span></button>
+  <button data-tab="prod" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>출하</span></button>
+  <button data-tab="raw"><svg viewBox="0 0 24 24"><path d="M3 15V9h11l3 3v3M3 15h2m12 0h4v-3l-4-3"/><circle cx="8" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg><span>계근</span></button>
+  <button data-tab="grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg><span>제품 재고</span></button>
 </nav>
 
 <script src="logic.js"></script>
