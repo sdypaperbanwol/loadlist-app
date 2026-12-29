@@ -174,8 +174,8 @@ nav button.stk.on{background:#e0e6ff}
 .colhd .sm{display:block;font-size:11px;color:#475467;line-height:1.35;margin-top:1px}
 .card2{height:108px;padding:9px 10px 9px 9px;margin:0 0 8px;display:flex;flex-direction:column;justify-content:space-between;border-left:4px solid var(--sc);overflow:hidden;cursor:pointer}
 .card2 .l1{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
-.card2 .car{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis}
-.card2 .badge{font-size:11px;flex:none}
+.card2 .car{font-size:clamp(12px,3.7vw,14px);font-weight:800;flex:none;white-space:nowrap}   /* 차량번호는 잘리지 않게: 폭이 좁으면 글자만 줄임 */
+.card2 .badge{font-size:11px;flex:0 1 auto;min-width:0;overflow:hidden}
 .card2 .l2{height:18px;display:flex;gap:4px;overflow:hidden;align-items:center}
 .card2 .l3{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card2 .prog{margin-top:0}

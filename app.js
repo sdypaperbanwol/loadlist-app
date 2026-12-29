@@ -48,6 +48,13 @@
   }
   function stockOn(id) { var d = state.data[id]; return enabledSites().indexOf(id) >= 0 && !(d && d.rep && d.rep.noStock); }
   function ensureStockSite() { var en = enabledSites(); if (en.indexOf(state.stockSite) < 0) { state.stockSite = en[0]; state.gSel = null; } }
+  // scale 주소·아이디·비밀번호를 (한 공장이라도) 다 입력했을 때만 '원료·부자재' 탭을 보여줌
+  function scaleOn(f) { return SC_FIELDS.some(function (p) { return !!(f['scale_' + p[0] + '_url'] && f['scale_' + p[0] + '_id'] && f['scale_' + p[0] + '_pw']); }); }
+  function updateScaleTab() {
+    var on = scaleOn(readForm()), b = document.querySelector('nav button[data-tab="raw"]');
+    if (b) b.style.display = on ? '' : 'none';
+    if (!on && activeTab() === 'raw') showTab('prod');
+  }
   function hasCreds(f) { return !!(f.tms_id && f.tms_pw && f.scm_id && f.scm_pw); }
 
   // ───────── 탭 ─────────
@@ -671,7 +678,8 @@
     var cfg = loadCfg();
     $('tmsId').value = cfg.tms_id || ''; $('tmsPw').value = cfg.tms_pw || '';
     $('scmId').value = cfg.scm_id || ''; $('scmPw').value = cfg.scm_pw || '';
-    scKeys().forEach(function (k) { $(k[1]).value = cfg[k[0]] || ''; });
+    scKeys().forEach(function (k) { $(k[1]).value = cfg[k[0]] || ''; $(k[1]).addEventListener('input', updateScaleTab); });
+    updateScaleTab();
     $('saveCred').checked = cfg.save !== false;
     renderCapaForm();
     var en = enabledSites(); $('siteBw').checked = en.indexOf('banwol') >= 0; $('siteSh').checked = en.indexOf('sihwa') >= 0;
@@ -695,7 +703,7 @@
     $('btnClear').addEventListener('click', function () {
       try { localStorage.removeItem(KEY); } catch (e) { }
       ['tmsId', 'tmsPw', 'scmId', 'scmPw'].concat(scKeys().map(function (k) { return k[1]; })).forEach(function (id) { $(id).value = ''; });
-      setStatus('저장된 계정을 삭제했습니다.');
+      setStatus('저장된 계정을 삭제했습니다.'); updateScaleTab();
     });
     document.querySelectorAll('#siteSeg button').forEach(function (b) { b.addEventListener('click', function () { setSite(b.dataset.site); }); });
     $('wSearch').addEventListener('input', renderStock);
