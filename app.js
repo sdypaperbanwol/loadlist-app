@@ -237,6 +237,8 @@
     closeInline();
     if (wasOpen) return;
     use(id);
+    var l3 = card.querySelector('.l3');           // 머리줄의 거래처가 잘렸거나 태그가 숨겨졌을 때만 펼친 칸에 보조 줄을 둠
+    o._needSub = !!((l3 && l3.scrollWidth > l3.clientWidth + 1) || (o._tags && o._tags.length > 2));
     var box = el('div', { class: 'inl s-' + id });
     card.classList.add('open');
     card.parentNode.insertBefore(box, card.nextSibling);
@@ -245,8 +247,7 @@
   }
   function showDetail(title, sub, nodes, host) {
     if (!host) { openSheet(title, sub, nodes); return; }
-    host.textContent = '';
-    host.appendChild(el('div', { class: 'inl-h' }, el('b', { text: title }), el('button', { class: 'ghost inl-x', text: '접기', onclick: closeInline })));
+    host.textContent = '';                       // 카드 머리가 곧 제목: 제목·접기 버튼 없이 표만 붙임 (머리를 누르면 접힘)
     if (sub) host.appendChild(el('div', { class: 'sh-s', text: sub }));
     nodes.forEach(function (n) { if (n) host.appendChild(n); });
   }
@@ -400,6 +401,7 @@
     }
     var g = gateOf(car, state.site);
     var sub = [o['납품처'], (o._tags || []).join(' · ')].filter(Boolean).join(' · ');
+    if (host && !o._needSub) sub = '';
     showDetail(und ? '차량 미정' : car + ' · ' + o['상태'], sub, nodes, host);
   }
 
@@ -469,7 +471,8 @@
     if (tags.length > 2) shown.push(el('span', { class: 'tg more', text: '+' + (tags.length - 2) }));
     return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), onclick: function () { toggleInline(this, id, v, o); } },
       el('div', { class: 'l1' }, el('span', { class: 'car', text: und ? '차량 미정' : v['차량'] }), el('span', { class: 'badge st-' + label, text: SHORT[label] || label }), shown, el('span', { class: 'l3', text: o['납품처'] || '' }), o['2공장필수있음'] && stockOn(id) ? el('span', { class: 'star', text: '*' }) : null),
-      el('div', { class: 'prog' }, el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%;background:' + col })), el('span', { style: 'color:' + (done > 0 ? col : 'var(--muted)'), text: done + '/' + plan + '롤' })));
+      el('div', { class: 'prog' }, el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%;background:' + col })), el('span', { style: 'color:' + (done > 0 ? col : 'var(--muted)'), text: done + '/' + plan + '롤' })),
+      el('span', { class: 'chev' }));
   }
   function colHead(name, lines) {
     return el('div', { class: 'colhd' }, el('b', { text: name }), lines.filter(Boolean).map(function (t) { return el('span', { class: 'sm', text: t }); }));

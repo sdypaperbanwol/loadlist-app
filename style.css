@@ -319,3 +319,13 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
 .card2 .l1 .star{top:3px}
 
 table.mini span.stk{display:block;font-size:11px;font-weight:400;color:var(--muted);line-height:1.2}
+
+/* 출하 카드: 간격 + 테두리로 구분, 펼치면 같은 카드 안에 표가 이어 붙음 */
+.card2{margin-bottom:10px;border-color:#c5ccd8}
+.card2.open{margin-bottom:0}
+.inl{margin-bottom:10px;border-color:#c5ccd8;padding:10px 12px 12px;box-shadow:inset 0 1px 0 #e3e7ee}
+.card2 .chev{position:absolute;right:9px;bottom:7px;font-size:11px;line-height:1;color:var(--muted)}
+.card2 .chev::after{content:'\25BE'}
+.card2.open .chev::after{content:'\25B4'}
+.card2 .prog{padding-right:18px}
+.inl .sh-s{margin:0 0 6px}
