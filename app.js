@@ -44,7 +44,9 @@
   function enabledSites() {
     var v; try { v = JSON.parse(lsGet(KEY_SITES) || 'null'); } catch (e) { v = null; }
     v = Array.isArray(v) ? v.filter(function (x) { return SITES[x]; }) : [];
-    return v.length ? v : ['banwol', 'sihwa'];
+    var all = Object.keys(SITES);
+    v = all.filter(function (x) { return v.indexOf(x) >= 0; });      // 항상 반월 → 시화 → (대양) 순서
+    return v.length ? v : all;
   }
   function stockOn(id) { var d = state.data[id]; return !(d && d.rep && d.rep.noStock); }
   function ensureStockSite() { var en = enabledSites(); if (en.indexOf(state.stockSite) < 0) { state.stockSite = en[0]; state.gSel = null; } }
@@ -175,6 +177,24 @@
   function chip(text, cls) { return el('span', { class: 'chip ' + (cls || ''), text: text }); }
   function renderAll() { ensureStockSite(); use(state.stockSite); renderLabels(); renderOrders(); renderGateTab(); renderStock(); }
 
+  // 제품 화면 위쪽 공장 선택 칩 (설정의 '화면에 보일 공장'과 같은 값)
+  function setSiteVisible(id, on) {
+    var cur = enabledSites(), i = cur.indexOf(id);
+    if (on && i < 0) cur.push(id);
+    else if (!on && i >= 0) { if (cur.length <= 1) { setStatus('공장은 하나 이상 선택해야 합니다.', true); return false; } cur.splice(i, 1); }
+    setStatus(''); lsSet(KEY_SITES, JSON.stringify(Object.keys(SITES).filter(function (x) { return cur.indexOf(x) >= 0; })));
+    ensureStockSite(); renderAll(); return true;
+  }
+  function renderChips() {
+    var box = $('fchips'); if (!box) return;
+    var en = enabledSites(); box.textContent = '';
+    Object.keys(SITES).forEach(function (id) {
+      var on = en.indexOf(id) >= 0;
+      box.appendChild(el('button', { class: 'fchip s-' + id + (on ? ' on' : ''), text: (on ? '✓ ' : '') + SITES[id].name, onclick: function () { setSiteVisible(id, !on); } }));
+    });
+    $('siteBw').checked = en.indexOf('banwol') >= 0; $('siteSh').checked = en.indexOf('sihwa') >= 0;
+  }
+
   function renderLabels() {
     var s = S();
     $('legendTxt').textContent = '노란 줄 = 재고 부족 · 줄을 누르면 해당 배차를 볼 수 있습니다';
@@ -201,6 +221,30 @@
     $('sheet').hidden = false;
   }
   function closeSheet() { $('sheet').hidden = true; use(state.stockSite); }
+  // 제품 카드: 누른 자리에서 아래로 펼침 (하나만 열림, 다시 누르면 접힘)
+  function closeInline() {
+    document.querySelectorAll('.inl').forEach(function (n) { n.parentNode && n.parentNode.removeChild(n); });
+    document.querySelectorAll('.card2.open').forEach(function (c) { c.classList.remove('open'); });
+    use(state.stockSite);
+  }
+  function toggleInline(card, id, v, o) {
+    var nx = card.nextSibling, wasOpen = !!(nx && nx.classList && nx.classList.contains('inl'));
+    closeInline();
+    if (wasOpen) return;
+    use(id);
+    var box = el('div', { class: 'inl s-' + id });
+    card.classList.add('open');
+    card.parentNode.insertBefore(box, card.nextSibling);
+    orderSheet(v['차량'], o, box);
+    try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
+  function showDetail(title, sub, nodes, host) {
+    if (!host) { openSheet(title, sub, nodes); return; }
+    host.textContent = '';
+    host.appendChild(el('div', { class: 'inl-h' }, el('b', { text: title }), el('button', { class: 'ghost inl-x', text: '접기', onclick: closeInline })));
+    if (sub) host.appendChild(el('div', { class: 'sh-s', text: sub }));
+    nodes.forEach(function (n) { if (n) host.appendChild(n); });
+  }
 
   function usersOf(id) {
     var out = [];
@@ -234,7 +278,7 @@
   function numKg(n) { return Math.round(n).toLocaleString('ko-KR'); }
   function kgText(n) { return n ? Math.round(n).toLocaleString('ko-KR') + 'kg' : ''; }
 
-  function orderSheet(car, o) {
+  function orderSheet(car, o, host) {
     var site = S(), sp = site.main.short, xp = site.ext.short, und = o.dispatched === false, sk = stockOn(state.site);
     var sp_ = 0, sm = 0, sf = 0, ss = 0, sdone = 0, sel = null;
     var rb = el('div');
@@ -345,7 +389,7 @@
     }
     var g = gateOf(car, state.site);
     var sub = [o['납품처'], (o._tags || []).join(' · ')].filter(Boolean).join(' · ');
-    openSheet((und ? '미배차' : car) + ' · ' + o['상태'], sub, nodes);
+    showDetail((und ? '미배차' : car) + ' · ' + o['상태'], sub, nodes, host);
   }
 
   function stockSheet(id) {
@@ -412,7 +456,7 @@
     o._tags = tags.map(function (t) { return t[0]; });
     var shown = tags.slice(0, 2).map(function (t) { return el('span', { class: 'tg ' + t[1], text: t[0] }); });
     if (tags.length > 2) shown.push(el('span', { class: 'tg more', text: '+' + (tags.length - 2) }));
-    return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), onclick: function () { use(id); orderSheet(v['차량'], o); } },
+    return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), onclick: function () { toggleInline(this, id, v, o); } },
       el('div', { class: 'l1' }, el('span', { class: 'car', text: und ? '차량 미정' : v['차량'] }), el('span', { class: 'badge st-' + label, text: SHORT[label] || label }), o['2공장필수있음'] && stockOn(id) ? el('span', { class: 'star', text: '*' }) : null),
       el('div', { class: 'l2' }, shown),
       el('div', { class: 'l3', text: o['납품처'] || '' }),
@@ -423,10 +467,9 @@
   }
 
   function renderOrders() {
-    var box = $('orders'); box.textContent = ''; box.className = 'cols';
+    var box = $('orders'); box.textContent = ''; box.className = 'cols'; renderChips();
     var vis = enabledSites();
     $('fnote').style.display = vis.some(stockOn) ? '' : 'none';
-    box.style.setProperty('--n', vis.length); box.style.setProperty('--ci', vis.length === 1 ? 3 : vis.length === 2 ? 2 : 1);
     vis.forEach(function (id) {
       var d = state.data[id], rep = d && d.rep, site = SITES[id];
       var col = el('div', { class: 'col s-' + id });
@@ -471,7 +514,6 @@
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
     var ids = enabledSites(), ds = ids.map(function (id) { return state.data[id]; });
-    box.style.setProperty('--n', ids.length);
     var ord = function (k, q) { return '--o:' + (k * 100 + q); };      // 폰(1열)에서는 공장별로 묶어서, PC(여러 열)에서는 같은 섹션이 같은 줄에 오게
     var isSub = function (g) { return /부자재/.test(g.kind || ''); };
     ids.forEach(function (id, k) {

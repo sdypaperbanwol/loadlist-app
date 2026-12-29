@@ -274,12 +274,26 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
 
 .ivl{display:flex;gap:8px;padding:2px 0 6px}.ivl label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0;border:1px solid #d5d9e0;border-radius:10px;font-weight:700;font-size:15px}.ivl input{margin:0}
 
-/* v14: 폰은 1열(반월→시화), 넓은 화면(PC)은 왼쪽 메뉴 + 공장별 열 */
-@media (max-width:819px){
-  .card2 .car{font-size:16px}
-  .cols.rows .rc{order:var(--o,0)}
-  .rc.hdc{position:static}
-}
+/* v14: 폰·PC 모두 1열(반월→시화→대양). PC는 왼쪽 메뉴 + 가운데 정렬 */
+.cols.rows .rc{order:var(--o,0)}
+.rc.hdc{position:static}
+.card2 .car{font-size:16px}
+.ftop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 2px}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{padding:6px 14px;font-weight:700;font-size:14px;color:var(--muted);background:#fff;border:1px solid var(--line)}
+.fchip.on{color:var(--sc);background:var(--st);border-color:var(--sc)}
+.ftop .fnote{padding:0;white-space:nowrap}
+/* 제품 카드 제자리 펼침 */
+.card2.open{margin-bottom:0;border-bottom-color:transparent !important}
+.inl{background:#fff;border:1px solid #dfe3ea;border-top:0;border-left:4px solid var(--sc);padding:4px 12px 12px;margin:0 0 8px}
+.inl-h{display:flex;align-items:center;justify-content:space-between;padding:8px 0 2px}
+.inl-h b{font-size:17px}
+.inl-x{padding:4px 10px;font-size:13px}
+.inl{overflow-x:auto}
+.inl table.mini{width:100%}
+/* 그 밖의 상세: 화면 가운데 팝업 */
+.sheetpanel{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(92vw,560px);max-height:86%;padding:14px 16px 16px}
+.grab{display:none}
 @media (min-width:820px){
   body{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
   header,.status{grid-column:1/-1}
@@ -288,16 +302,11 @@ table.wh td{padding:8px;text-align:right;border-top:1px solid var(--line)}
   nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:8px;padding:10px 12px;font-size:14px}
   nav button.on{background:#eef1ff;box-shadow:inset 3px 0 0 var(--accent)}
   .tab{padding:0 16px 16px}
-  .cols{grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px}
-  #orders .col{display:grid;grid-template-columns:repeat(var(--ci,2),minmax(0,1fr));column-gap:8px;align-content:start}
-  #orders .col>.colhd,#orders .col>.empty{grid-column:1/-1}
+  .tab>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
   .form{max-width:680px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
   .form>*{grid-column:1/-1}
   .form>input:not([type=checkbox]){grid-column:auto}
   #scBwUrl,#scShUrl{grid-column:1/-1}
   .ctl{display:flex;align-items:center;gap:14px}
   .ctl .chks{padding-top:0}
-  .seg.full{display:inline-flex;width:auto}
-  .seg.full button{flex:none;padding:8px 22px}
-  .sheetpanel{max-width:640px;margin:0 auto}
 }
