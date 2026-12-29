@@ -324,6 +324,11 @@
     var t = el('table', { class: 'mini' });
     t.appendChild(el('thead', null, el('tr', null, ['품목', '계획', und && sk ? sp + ' 재고' : sp, und && sk ? xp + ' 재고' : xp, ''].map(function (h) { return el('th', { text: h }); }))));
     var tb = el('tbody'), cells = [], needBy = {}, stkBy = {};
+    var setCell = function (td, cnt, stk) {      // 윗줄: 실은 롤 수 / 아랫줄: 서버가 준 현재 재고 (괄호)
+      td.textContent = '';
+      td.appendChild(document.createTextNode(cnt));
+      if (stk != null) td.appendChild(el('span', { class: 'stk', text: '(' + stk + ')' }));
+    };
     var remainTxt = function (i) {        // 재고 숫자만 알려줌 (어디서 실을지는 정하지 않음)
       var s2 = '재고 ' + sp + ' ' + i['본창고총'] + ' · ' + xp + ' ' + i['2공장총'];
       if (i['본창고총'] + i['2공장총'] < i['남음']) s2 += ' · 재고 부족';
@@ -335,15 +340,16 @@
       var state_ = fin ? ['완료', 'fin'] : (i['상차'] > 0 ? ['상차 ' + i['상차'] + '/' + i['롤'], 'mid'] : ['', '']);
       var nm = el('td', { class: 'l' }, i.key,
         !und && state_[0] ? el('span', { class: 'sub ' + state_[1], text: state_[0] }) : null,
-        !und && !fin && sk ? el('span', { class: 'sub rem', text: remainTxt(i) }) : null);
+        null);
       var c3, c4;
       if (und) {
         c3 = el('td', { text: sk ? String(dash(i['본창고총'])) : '-' });
         c4 = el('td', { text: sk ? String(dash(i['2공장총'])) : '-' });
       } else {
-        c3 = el('td', { text: i['상차'] > 0 ? '…' : '-' });
-        c4 = el('td', { text: i['상차'] > 0 ? '…' : '-' });
-        cells.push({ key: i.key, c3: c3, c4: c4, has: i['상차'] > 0 });
+        c3 = el('td'); c4 = el('td');
+        var s3 = sk ? i['본창고총'] : null, s4 = sk ? i['2공장총'] : null;
+        setCell(c3, i['상차'] > 0 ? '…' : '-', s3); setCell(c4, i['상차'] > 0 ? '…' : '-', s4);
+        cells.push({ key: i.key, c3: c3, c4: c4, has: i['상차'] > 0, s3: s3, s4: s4 });
       }
       var tr = el('tr', { class: (fin ? 'fin ' : '') + (canRoll ? 'clk' : '') }, nm, el('td', { text: String(i['롤']) }), c3, c4, el('td', { class: 'star', text: sk && i['2공장필수'] ? '*' : '' }));
       if (canRoll) tr.addEventListener('click', function () {
@@ -365,7 +371,7 @@
         var m = 0, f = 0;
         list.forEach(function (r) { if (r.key === c.key) { if (extSet[r.wh]) { f++; kf += r.kg || 0; } else { m++; km += r.kg || 0; } } });
         tm += m; tf += f;
-        c.c3.textContent = m ? String(m) : '-'; c.c4.textContent = f ? String(f) : '-';
+        setCell(c.c3, m ? String(m) : '-', c.s3); setCell(c.c4, f ? String(f) : '-', c.s4);
         if (f) c.c4.className = 'f2';
       });
       tot3.textContent = tm ? String(tm) : '-'; tot4.textContent = tf ? String(tf) : '-';
@@ -373,7 +379,7 @@
     };
     if (!und && sdone > 0) {
       getRolls(false).then(fillCounts).catch(function (e) {
-        cells.forEach(function (c) { if (c.has) { c.c3.textContent = '?'; c.c4.textContent = '?'; } });
+        cells.forEach(function (c) { if (c.has) { setCell(c.c3, '?', c.s3); setCell(c.c4, '?', c.s4); } });
         rb.textContent = '';
         rb.appendChild(el('div', { class: 'sh-none', text: '롤 목록을 불러오지 못했습니다 — ' + emsg(e) }));
       });
@@ -387,7 +393,7 @@
     if (sk && o['2공장필수있음']) nodes.push(el('div', { class: 'sh-star', text: '* ' + sp + ' 재고만으로는 부족해 ' + xp + '에서 상차해야 하는 품목' }));
     if (!und) {
       if (sdone > 0) {
-        nodes.push(el('div', { class: 'rhint', text: sp + '·' + xp + ' 숫자는 실제로 실은 롤 수입니다. 품목 줄을 누르면 롤번호가 나옵니다.' }));
+        nodes.push(el('div', { class: 'rhint', text: sp + '·' + xp + ' 숫자는 실제로 실은 롤 수, (괄호)는 서버가 알려준 현재 재고입니다. 품목 줄을 누르면 롤번호가 나옵니다.' }));
         nodes.push(el('button', { class: 'sm', text: '전체 롤번호 보기 (' + sdone + '롤)', onclick: function () { if (sel) { sel.classList.remove('sel'); sel = null; } showRolls(null); } }));
       } else nodes.push(el('div', { class: 'rhint', text: '아직 상차된 롤이 없습니다.' }));
       nodes.push(rb);
