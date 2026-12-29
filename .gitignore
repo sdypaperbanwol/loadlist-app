@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+loadlist_proxy.log*
+loadlist_screen_cache/
