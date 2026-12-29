@@ -27,7 +27,15 @@
       var res = await P.request({ url: opts.url, method: method, headers: headers, data: opts.data, connectTimeout: 20000, readTimeout: 30000 });
       return { status: res.status, headers: lowerKeys(res.headers), data: typeof res.data === 'string' ? tryJson(res.data) : res.data };
     }
-    // 브라우저에서 열었을 때(점검용). 서버가 허용하지 않으면 막힘.
+    // PC에서 상차대기 프로그램(exe)으로 열었을 때: 요청을 그 프로그램이 대신 보냄 (브라우저는 다른 서버를 직접 못 부름)
+    if (root.location && /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname)) {
+      var rr = await fetch('/relay', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Loadlist': '1' },
+        body: JSON.stringify({ url: opts.url, method: method, headers: headers, data: opts.data, form: !!opts.form }) });
+      var rj = null; try { rj = await rr.json(); } catch (e) { }
+      if (!rr.ok || !rj || rj.status === undefined) throw new Error((rj && rj.message) || ('프로그램 연결 오류 ' + rr.status));
+      return { status: rj.status, headers: lowerKeys(rj.headers), data: typeof rj.body === 'string' ? tryJson(rj.body) : rj.body };
+    }
+    // 그 밖의 브라우저(점검용). 서버가 허용하지 않으면 막힘.
     var init = { method: method, headers: headers, credentials: 'include' };
     if (opts.data !== undefined) {
       if (opts.form) { headers['Content-Type'] = 'application/x-www-form-urlencoded'; init.body = new URLSearchParams(opts.data).toString(); }

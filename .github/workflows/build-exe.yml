@@ -1,0 +1,53 @@
+name: PC 프로그램 exe 만들기
+# 수동 실행 전용 (Actions 탭 → "PC 프로그램 exe 만들기" → Run workflow).
+# loadlist_proxy.py 로 exe 2개(64비트·32비트, Python 3.8)를 만들고, 켜지는지 점검한 뒤 Artifacts 로 올린다.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+          architecture: x64
+      - name: 64비트 exe
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller certifi
+          python -m PyInstaller --onefile --windowed --name loadlist_x64 loadlist_proxy.py
+          Copy-Item dist\loadlist_x64.exe $env:RUNNER_TEMP\loadlist_x64.exe
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+          architecture: x86
+      - name: 32비트 exe
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller certifi
+          python -m PyInstaller --onefile --windowed --name loadlist_x86 loadlist_proxy.py
+          Copy-Item dist\loadlist_x86.exe $env:RUNNER_TEMP\loadlist_x86.exe
+
+      - name: 점검 (selftest)
+        shell: pwsh
+        run: |
+          foreach($b in @("x64","x86")){
+            $exe = Join-Path $env:RUNNER_TEMP "loadlist_$b.exe"
+            $out = Join-Path $env:RUNNER_TEMP "r_$b.txt"
+            Start-Process -FilePath $exe -ArgumentList "--selftest",$out -Wait -NoNewWindow
+            $t = (Get-Content $out -Raw).Trim()
+            "$b : $t"
+            if($t -notmatch "^LOADLIST_OK "){ throw "$b selftest 실패: $t" }
+          }
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item $env:RUNNER_TEMP\loadlist_x64.exe out\loadlist_x64.exe
+          Copy-Item $env:RUNNER_TEMP\loadlist_x86.exe out\loadlist_x86.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loadlist-exe
+          path: out/*.exe
