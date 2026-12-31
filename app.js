@@ -388,6 +388,13 @@
     var nodes = [];
     if (o.dups && o.dups.length) nodes.push(el('div', { class: 'sh-warn', text: '같은 품목이 2줄 이상 들어 있습니다 — ' + o.dups.map(function (d) { return d.key + ' (' + d.qtys.join('롤 + ') + '롤 = ' + d.qtys.reduce(function (a, b) { return a + b; }, 0) + '롤)'; }).join(', ') + '. 하나로 합쳐서 다시 오더가 필요합니다.' }));
     if (und) nodes.push(el('div', { class: 'sh-none', style: 'padding:6px 0 0;text-align:left', text: sk ? '배차되지 않은 오더입니다. 아래 숫자는 지금 있는 재고 기준입니다.' : '배차되지 않은 오더입니다.' }));
+    if (o._pair && document.querySelector('#orders .card2[data-ord="' + o._pair.id + '|' + o._pair.o['주문번호'] + '"]')) {
+      var pr = o._pair, pp = 0, pd = 0;
+      pr.o['품목'].forEach(function (i) { pp += i['롤']; pd += i['상차']; });
+      var pk = pr.o['품목'].slice(0, 2).map(function (i) { return i.key; }).join(', ') + (pr.o['품목'].length > 2 ? ' 외 ' + (pr.o['품목'].length - 2) : '');
+      nodes.push(el('div', { class: 'pairln', onclick: function () { jumpToOrder(pr.id, pr.o); } },
+        el('span', { text: '짝 · ' + SITES[pr.id].name + ' ' + pk + ' ' + pp + '롤 (' + pd + '/' + pp + ')' }), el('b', { text: '보기 ↗' })));
+    }
     nodes.push(t);
     Object.keys(needBy).forEach(function (k) { ss += Math.max(needBy[k] - stkBy[k], 0); });
     if (sk && ss > 0) nodes.push(el('div', { class: 'sh-warn', text: '재고 ' + ss + '롤 부족 (모든 창고를 합쳐도 모자랍니다)' }));
@@ -437,6 +444,33 @@
     sc.prodIn.forEach(function (g) { if (g.car === k && /부자재/.test(g.kind || '')) hits.push('부자재 입차'); });
     return hits.length === 1 ? hits[0] : '';
   }
+  // ───────── 합짐 번호·짝 (두 공장 목록에서 같은 주문번호를 찾아 같은 번호를 매김) ─────────
+  function pnMark(n) { return n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : '(' + n + ')'; }
+  function buildPairs() {
+    var by = {};
+    ['banwol', 'sihwa'].forEach(function (id) {
+      var d = state.data[id], rep = d && d.rep;
+      if (!rep) return;
+      rep['차량'].forEach(function (v) { v['오더'].forEach(function (o) {
+        o._pn = 0; o._pair = null;
+        if (!o['합짐'] || !o['주문번호']) return;
+        (by[o['주문번호']] = by[o['주문번호']] || {})[id] = { id: id, v: v, o: o };
+      }); });
+    });
+    var keys = Object.keys(by).filter(function (k) { return by[k].banwol && by[k].sihwa; }).sort(), n = 0;
+    keys.forEach(function (k) {
+      n++; var a = by[k].banwol, b = by[k].sihwa;
+      a.o._pn = b.o._pn = n; a.o._pair = b; b.o._pair = a;
+    });
+  }
+  function jumpToOrder(id, o) {
+    closeInline();
+    var no = o['주문번호'], list = document.querySelectorAll('#orders .card2'), hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].getAttribute('data-ord') === id + '|' + no) { hit = list[i]; break; }
+    if (!hit) return;
+    hit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    hit.classList.add('flash'); setTimeout(function () { hit.classList.remove('flash'); }, 1800);
+  }
   var SHORT = { '상차완료': '완료' };
   var dash = function (n) { return n > 0 ? n : '-'; };
   function tbl(heads, rows, cls) {
@@ -465,11 +499,11 @@
     if (dup) tags.push(['품목 중복', 'dup']);
     if (g) tags.push([g.multi ? '입차' : '입차 ' + g.time, 'gate']);
     var rt = und ? '' : rawTag(id, v['차량']); if (rt) tags.push([rt, 'raw']);
-    if (o['합짐']) tags.push(['합짐', 'hz']);
+    if (o['합짐']) tags.push([o._pn ? '합짐 ' + pnMark(o._pn) : '합짐', 'hz']);
     o._tags = tags.map(function (t) { return t[0]; });
     var shown = tags.slice(0, 2).map(function (t) { return el('span', { class: 'tg ' + t[1], text: t[0] }); });
     if (tags.length > 2) shown.push(el('span', { class: 'tg more', text: '+' + (tags.length - 2) }));
-    return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), onclick: function () { toggleInline(this, id, v, o); } },
+    return el('div', { class: 'card card2' + (dup ? ' dupcard' : '') + (und ? ' dim' : ''), 'data-ord': id + '|' + (o['주문번호'] || ''), onclick: function () { toggleInline(this, id, v, o); } },
       el('div', { class: 'l1' }, el('span', { class: 'car', text: und ? '차량 미정' : v['차량'] }), el('span', { class: 'badge st-' + label, text: SHORT[label] || label }), shown, el('span', { class: 'l3', text: o['납품처'] || '' }), o['2공장필수있음'] && stockOn(id) ? el('span', { class: 'star', text: '*' }) : null),
       el('div', { class: 'prog' }, el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%;background:' + col })), el('span', { style: 'color:' + (done > 0 ? col : 'var(--muted)'), text: done + '/' + plan + '롤' })),
       el('span', { class: 'chev' }));
@@ -479,6 +513,7 @@
   }
 
   function renderOrders() {
+    buildPairs();
     var vis = shownSites();
     var box = $('orders'); box.textContent = ''; box.className = 'cols' + (vis.length === 1 ? ' one' : '');
     $('fnote').style.display = vis.some(stockOn) ? '' : 'none';
