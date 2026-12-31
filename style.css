@@ -167,8 +167,7 @@ nav button.stk.on{background:#e0e6ff}
 /* ── 2열 (반월 | 시화) ── */
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
 .col{min-width:0}
-.s-banwol{--sc:#2563eb;--st:#e3ecff}
-.s-sihwa{--sc:#16a34a;--st:#dff3e6}
+.s-banwol,.s-sihwa{--sc:#475467;--st:#eceff3}
 .colhd{position:sticky;top:0;z-index:4;background:var(--st);border-top:4px solid var(--sc);border-radius:10px;padding:6px 9px 7px;margin-bottom:8px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .colhd b{font-size:17px;color:var(--sc)}
 .colhd .sm{display:block;font-size:11px;color:#475467;line-height:1.35;margin-top:1px}
@@ -184,13 +183,14 @@ nav button.stk.on{background:#e0e6ff}
 .tg{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap;flex:none}
 .tg.dup{background:#fee2e2;color:#b91c1c}
 .tg.gate{background:#ccfbf1;color:#0f766e}
-.tg.raw{background:#fef3c7;color:#92400e}
+.tg.raw{background:#dcfce7;color:#15803d}
+.tg.sub{background:#fef9c3;color:#854d0e}
 .tg.hz{background:#eceff3;color:#475467}
 .tg.more{background:#dfe3ea;color:#344054}
 .col .empty{padding:18px 0}
 .gate-h{margin:10px 2px 5px;font-size:13px}
 .gate-h span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gc,#999);margin-right:6px}
-.gh-prod{--gc:#059669}.gh-wait{--gc:#d97706}.gh-raw{--gc:#2563eb}.gh-sub{--gc:#7c3aed}
+.gh-prod{--gc:#2563eb}.gh-wait{--gc:#d97706}.gh-raw{--gc:#16a34a}.gh-sub{--gc:#ca8a04}
 .col .gate-r{padding:8px 9px;gap:6px}
 .col .gate-r b{font-size:15px}
 .col .gate-r .t{font-size:13px}
@@ -213,7 +213,7 @@ nav button.on{box-shadow:inset 0 2px 0 var(--accent)}
 .colhd{border-top-width:3px;box-shadow:none}
 .ctl input#wSearch{width:100%}
 /* 제품 탭: 양쪽 공장 영역의 바닥을 맞춤 */
-.s-banwol{--pn:#f3f7ff}.s-sihwa{--pn:#f2faf5}
+.s-banwol,.s-sihwa{--pn:#f6f7f9}
 #orders.cols{align-items:stretch}
 #orders .col{background:var(--pn);border:1px solid var(--st);padding:0 6px 4px}
 #orders .colhd{margin:0 -6px 8px;border-top-width:3px}
@@ -239,8 +239,7 @@ nav button.on{box-shadow:inset 0 2px 0 var(--accent)}
 .fnote{font-size:12px;color:var(--muted);text-align:right;padding:2px 4px 6px}
 table.mini td.star{width:14px;text-align:center;padding-left:0;padding-right:4px;font-size:16px}
 .sh-star{font-size:12px;color:#dc2626;padding:6px 0 0}
-.rc .gate-r.hp{background:var(--st);box-shadow:inset 3px 0 0 var(--sc)}
-.rc .gate-r .hpt{font-size:10px;font-weight:700;color:var(--sc);border:1px solid var(--sc);padding:0 3px;white-space:nowrap}
+.rc .gate-r .hpt{font-size:10.5px;font-weight:700;background:#dbeafe;color:#1d4ed8;border-radius:6px;padding:1px 6px;white-space:nowrap}
 
 .card2{position:relative}
 .card2 .l1 .star{position:absolute;right:9px;top:5px;margin:0;font-size:18px;line-height:1}

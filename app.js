@@ -520,7 +520,7 @@
     var tags = [];                                    // 우선순위: 중복 > 입차 > 원료/부자재 > 합짐
     if (dup) tags.push(['품목 중복', 'dup']);
     if (g) tags.push([g.multi ? '입차' : '입차 ' + g.time, 'gate']);
-    var rt = und ? '' : rawTag(id, v['차량']); if (rt) tags.push([rt, 'raw']);
+    var rt = und ? '' : rawTag(id, v['차량']); if (rt) tags.push([rt, /부자재/.test(rt) ? 'sub' : 'raw']);
     if (o['합짐']) tags.push([o._pn ? '합짐 ' + pnMark(o._pn) : '합짐', 'hz']);
     o._tags = tags.map(function (t) { return t[0]; });
     var shown = tags.slice(0, 2).map(function (t) { return el('span', { class: 'tg ' + t[1], text: t[0] }); });
@@ -577,9 +577,13 @@
     if (d && d.rep) d.rep['차량'].forEach(function (v) { if (v['차량'] && v['오더'].some(function (o) { return o.dispatched !== false; })) set[last4(v['차량'])] = 1; });
     return set;
   }
-  function gateRow(g, pc, noTag) {
-    var hp = pc && pc[g.car];
-    return el('div', { class: 'gate-r' + (hp ? ' hp' : '') }, el('b', { text: g.car }), hp && !noTag ? el('span', { class: 'hpt', text: '제품' }) : null, el('span', { class: 't', text: g.time }), el('span', { class: 'el', text: elapsed(g.time) }));
+  function gateRow(g, id, pcs, noTag) {      // 제품 배차: 이 공장 출하에 배차돼 있으면 '제품 배차', 다른 공장이면 '반월 제품 배차'
+    var lab = '';
+    if (!noTag && pcs) {
+      if (pcs[id] && pcs[id][g.car]) lab = '제품 배차';
+      else Object.keys(pcs).some(function (sid) { if (sid !== id && pcs[sid] && pcs[sid][g.car]) { lab = (SITES[sid] ? SITES[sid].name : sid) + ' 제품 배차'; return true; } return false; });
+    }
+    return el('div', { class: 'gate-r' }, el('b', { text: g.car }), lab ? el('span', { class: 'hpt', text: lab }) : null, el('span', { class: 't', text: g.time }), el('span', { class: 'el', text: elapsed(g.time) }));
   }
   function renderGateTab() {      // 반월·시화의 같은 섹션이 같은 줄에서 시작하도록 격자로 배치
     var box = $('rawBox'); box.textContent = ''; box.className = 'cols rows';
@@ -595,7 +599,7 @@
       if (d && d.scaleErr) cell.appendChild(el('div', { class: 'gate-note', text: d.scaleErr }));
       box.appendChild(cell);
     });
-    var pcs = {}; ids.forEach(function (id) { pcs[id] = prodCars(id); });
+    var pcs = {}; Object.keys(state.data).forEach(function (id) { pcs[id] = prodCars(id); });
     var secs = [
       ['제품 입차 중', 'prod', function (sc) { return sc.prod || []; }],
       ['원료 입차 중', 'raw', function (sc) { return sc.rawIn; }],
@@ -613,7 +617,7 @@
         var cell = el('div', { class: 'rc s-' + id, style: ord(k, 11 + si * 2) }), list = el('div', { class: 'gate-list' }), rows = rowsOf[k];
         if (!rows) list.appendChild(el('div', { class: 'gate-e', text: (ds[k] && ds[k].scaleOff) ? '설정 탭에서 scale 주소·계정을 입력하면 표시됩니다.' : '조회 후 표시됩니다.' }));
         else if (!rows.length) list.appendChild(el('div', { class: 'gate-e', text: '없습니다.' }));
-        else rows.forEach(function (g) { list.appendChild(gateRow(g, pcs[id], sec[1] === 'prod')); });
+        else rows.forEach(function (g) { list.appendChild(gateRow(g, id, pcs, sec[1] === 'prod')); });
         cell.appendChild(list); box.appendChild(cell);
       });
     });
