@@ -406,7 +406,7 @@
     var nodes = [];
     if (o.dups && o.dups.length) nodes.push(el('div', { class: 'sh-warn', text: '같은 품목이 2줄 이상 들어 있습니다 — ' + o.dups.map(function (d) { return d.key + ' (' + d.qtys.join('롤 + ') + '롤 = ' + d.qtys.reduce(function (a, b) { return a + b; }, 0) + '롤)'; }).join(', ') + '. 하나로 합쳐서 다시 오더가 필요합니다.' }));
     if (und) nodes.push(el('div', { class: 'sh-none', style: 'padding:6px 0 0;text-align:left', text: sk ? '배차되지 않은 오더입니다. 아래 숫자는 지금 있는 재고 기준입니다.' : '배차되지 않은 오더입니다.' }));
-    if (o._pair) {
+    if (o._pair && shownSites().indexOf(o._pair.id) < 0) {      // 두 공장이 같이 보이는 전체 보기에서는 짝이 같이 열리므로 줄을 안 둠
       var pr = o._pair, pp = 0, pd = 0;
       pr.o['품목'].forEach(function (i) { pp += i['롤']; pd += i['상차']; });
       var pk = pr.o['품목'].slice(0, 2).map(function (i) { return i.key; }).join(', ') + (pr.o['품목'].length > 2 ? ' 외 ' + (pr.o['품목'].length - 2) : '');
