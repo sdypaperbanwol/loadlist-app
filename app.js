@@ -453,13 +453,17 @@
   }
 
   // ───────── 배차 (반월·시화 2열, 카드는 4줄 고정) ─────────
-  function rawTag(id, car) {      // 같은 차가 원료·부자재로도 들어와 있으면 표시 (한 대만 맞을 때)
-    var d = state.data[id], sc = d && d.scale;
-    if (!sc || !car) return '';
+  function rawTag(id, car) {      // 같은 차가 원료·부자재로도 들어와 있으면 표시 (한 대만 맞을 때). 두 공장의 계근을 모두 봄
+    if (!car) return '';
     var k = last4(car), hits = [];
-    sc.arrival.forEach(function (g) { if (g.car === k) hits.push('원료 대기'); });
-    sc.rawIn.forEach(function (g) { if (g.car === k) hits.push('원료 하차'); });
-    sc.prodIn.forEach(function (g) { if (g.car === k && /부자재/.test(g.kind || '')) hits.push('부자재 입차'); });
+    Object.keys(state.data).forEach(function (sid) {
+      var d = state.data[sid], sc = d && d.scale;
+      if (!sc) return;
+      var pre = sid === id ? '' : (SITES[sid] ? SITES[sid].name : sid) + ' ';
+      (sc.arrival || []).forEach(function (g) { if (g.car === k) hits.push(pre + '원료 대기'); });
+      (sc.rawIn || []).forEach(function (g) { if (g.car === k) hits.push(pre + '원료 하차'); });
+      (sc.prodIn || []).forEach(function (g) { if (g.car === k && /부자재/.test(g.kind || '')) hits.push(pre + '부자재 입차'); });
+    });
     return hits.length === 1 ? hits[0] : '';
   }
   // ───────── 합짐 번호·짝 (두 공장 목록에서 같은 주문번호를 찾아 같은 번호를 매김) ─────────
