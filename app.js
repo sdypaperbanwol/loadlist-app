@@ -232,10 +232,7 @@
     document.querySelectorAll('.card2.open').forEach(function (c) { c.classList.remove('open'); });
     use(state.stockSite);
   }
-  function toggleInline(card, id, v, o) {
-    var nx = card.nextSibling, wasOpen = !!(nx && nx.classList && nx.classList.contains('inl'));
-    closeInline();
-    if (wasOpen) return;
+  function openInline(card, id, v, o) {
     use(id);
     var l3 = card.querySelector('.l3');           // 머리줄의 거래처가 잘렸거나 태그가 숨겨졌을 때만 펼친 칸에 보조 줄을 둠
     o._needSub = !!((l3 && l3.scrollWidth > l3.clientWidth + 1) || (o._tags && o._tags.length > 2));
@@ -243,7 +240,28 @@
     card.classList.add('open');
     card.parentNode.insertBefore(box, card.nextSibling);
     orderSheet(v['차량'], o, box);
-    try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    return box;
+  }
+  function cardOf(id, o) {
+    var list = document.querySelectorAll('#orders .card2'), k = id + '|' + o['주문번호'];
+    for (var i = 0; i < list.length; i++) if (list[i].getAttribute('data-ord') === k) return list[i];
+    return null;
+  }
+  function toggleInline(card, id, v, o) {
+    var nx = card.nextSibling, wasOpen = !!(nx && nx.classList && nx.classList.contains('inl'));
+    closeInline();
+    if (wasOpen) return;
+    var pc = o._pair && shownSites().indexOf(o._pair.id) >= 0 ? cardOf(o._pair.id, o._pair.o) : null;   // 전체 보기에서 합짐이면 짝 카드도 같이 펼침
+    var pbox = pc ? openInline(pc, o._pair.id, o._pair.v, o._pair.o) : null;
+    var box = openInline(card, id, v, o);
+    try {
+      if (!pbox) { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      var r1 = { t: Math.min(card.getBoundingClientRect().top, pc.getBoundingClientRect().top), b: Math.max(box.getBoundingClientRect().bottom, pbox.getBoundingClientRect().bottom) };
+      var H = window.innerHeight, dy = 0;
+      if (r1.b - r1.t <= H - 20) { if (r1.t < 10) dy = r1.t - 10; else if (r1.b > H - 10) dy = r1.b - H + 10; }
+      else dy = card.getBoundingClientRect().top - 10;
+      if (dy) window.scrollBy({ top: dy, behavior: 'smooth' });
+    } catch (e) {}
   }
   function showDetail(title, sub, nodes, host) {
     if (!host) { openSheet(title, sub, nodes); return; }
@@ -466,8 +484,7 @@
   function jumpToOrder(id, o) {
     closeInline();
     if (shownSites().indexOf(id) < 0) setSite(id);      // 상대 공장이 안 보이면 그 공장으로 전환
-    var no = o['주문번호'], list = document.querySelectorAll('#orders .card2'), hit = null;
-    for (var i = 0; i < list.length; i++) if (list[i].getAttribute('data-ord') === id + '|' + no) { hit = list[i]; break; }
+    var hit = cardOf(id, o);
     if (!hit) return;
     hit.scrollIntoView({ block: 'center', behavior: 'smooth' });
     hit.classList.add('flash'); setTimeout(function () { hit.classList.remove('flash'); }, 1800);
