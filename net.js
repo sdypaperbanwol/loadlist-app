@@ -256,8 +256,12 @@
       rows = rows.concat(rs);
       if (rs.length < PAGE) break;
     }
-    return rows.map(function (r) {      // 화면에 쓰는 값만 남김 (운송사·기사·이동번호는 버림)
-      return { car: String(r.noCar || ''), roll: Math.trunc(parseFloat(r.roll || 0)) || 0, kg: parseFloat(r.qtyConvert || 0) || 0, from: String(r.cdWh || ''), to: String(r.cdMoveWh || ''), fromNm: String(r.nmWh || ''), toNm: String(r.nmMoveWh || ''), seq: String(r.noTransactionSerial || '') };
+    function moveNo(r) {      // 재고이동번호(IONS2…)가 든 필드를 이름 상관없이 찾음
+      for (var k in r) { if (typeof r[k] === 'string' && /^ION[A-Z0-9]{8,}$/.test(r[k])) return r[k]; }
+      return '';
+    }
+    return rows.map(function (r) {      // 화면에 쓰는 값만 남김 (운송사·기사는 버림, 이동번호는 정렬용으로만)
+      return { car: String(r.noCar || ''), roll: Math.trunc(parseFloat(r.roll || 0)) || 0, kg: parseFloat(r.qtyConvert || 0) || 0, from: String(r.cdWh || ''), to: String(r.cdMoveWh || ''), fromNm: String(r.nmWh || ''), toNm: String(r.nmMoveWh || ''), seq: moveNo(r) };
     });
   }
 

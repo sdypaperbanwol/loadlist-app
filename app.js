@@ -655,10 +655,11 @@
       var d = ds[k], site = SITES[id], rows = d && d.moves, cell = el('div', { class: 'rc s-' + id, style: ord(k, 10) }), list = el('div', { class: 'gate-list' });
       if (!rows) list.appendChild(el('div', { class: 'gate-e', text: '조회 후 표시됩니다.' }));
       else if (!rows.length) list.appendChild(el('div', { class: 'gate-e', text: '오늘 이동이 없습니다.' }));
-      else rows.slice().sort(function (a, b) { return a.seq < b.seq ? 1 : a.seq > b.seq ? -1 : 0; }).forEach(function (r) {
+      else rows.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) { return a.r.seq < b.r.seq ? -1 : a.r.seq > b.r.seq ? 1 : a.i - b.i; }).forEach(function (o, n) {
+        var r = o.r;
         var dir = whGroup(site, r.from, r.fromNm) + '→' + whGroup(site, r.to, r.toNm);
         list.appendChild(el('div', { class: 'gate-r', title: r.fromNm + ' → ' + r.toNm },
-          el('b', { text: last4(r.car) }), el('em', { text: dir }), el('span', { class: 't', text: numKg(r.kg) + 'kg' }), el('span', { class: 'el', text: r.roll + '롤' })));
+          el('span', { class: 'mn', text: String(n + 1) }), el('b', { text: last4(r.car) }), el('em', { text: dir }), el('span', { class: 't', text: numKg(r.kg) + 'kg' }), el('span', { class: 'el', text: r.roll + '롤' })));
       });
       cell.appendChild(list); box.appendChild(cell);
     });
