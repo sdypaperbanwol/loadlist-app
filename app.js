@@ -38,6 +38,7 @@
   function readForm() {
     var f = { tms_id: $('tmsId').value.trim(), tms_pw: $('tmsPw').value.trim(), scm_id: $('scmId').value.trim(), scm_pw: $('scmPw').value.trim() };
     scKeys().forEach(function (k) { f[k[0]] = $(k[1]).value.trim(); });
+    f.relay_url = $('rlUrl').value.trim(); f.relay_key = $('rlKey').value.trim();
     return f;
   }
   // 화면에 보여줄 공장 (설정 탭에서 선택, 기본은 전부). 조회는 선택과 상관없이 전부 한다
@@ -58,6 +59,7 @@
     if (!on && activeTab() === 'raw') showTab('prod');
   }
   function hasCreds(f) { return !!(f.tms_id && f.tms_pw && f.scm_id && f.scm_pw); }
+  function isWeb() { return !window.Capacitor && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname); }      // 폰 앱(APK)도 PC exe도 아닌 일반 웹
 
   // ───────── 탭 ─────────
   function activeTab() { return document.querySelector('.tab.active').id.replace('tab-', ''); }
@@ -131,6 +133,10 @@
     var f = readForm();
     if (!hasCreds(f)) { showTab('settings'); setStatus('TMS와 SCM의 아이디·비밀번호를 모두 입력해 주세요.', true); return; }
     Object.assign(N.creds, f);
+    if (isWeb()) {
+      if (!f.relay_url || !f.relay_key) { showTab('settings'); setStatus('웹에서는 중계기 주소와 비밀키가 필요합니다.', true); return; }
+      N.relay.url = f.relay_url; N.relay.key = f.relay_key;
+    }
     var sig = [f.tms_id, f.tms_pw, f.scm_id, f.scm_pw].concat(scKeys().map(function (k) { return f[k[0]]; })).join('\u0001');
     if (state.credSig !== sig) { N.resetSessions(); state.credSig = sig; }      // 계정이 바뀌면 새로 로그인
     var my = ++state.req;
@@ -841,6 +847,8 @@
   function init() {
     var cfg = loadCfg();
     $('tmsId').value = cfg.tms_id || ''; $('tmsPw').value = cfg.tms_pw || '';
+    $('rlUrl').value = cfg.relay_url || ''; $('rlKey').value = cfg.relay_key || '';
+    if (isWeb()) $('relayBox').style.display = '';
     $('scmId').value = cfg.scm_id || ''; $('scmPw').value = cfg.scm_pw || '';
     scKeys().forEach(function (k) { $(k[1]).value = cfg[k[0]] || ''; $(k[1]).addEventListener('input', updateScaleTab); });
     updateScaleTab();

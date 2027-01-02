@@ -93,6 +93,12 @@
       <h3>창고 최대 적재량 (선택)</h3>
       <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">톤 단위로 입력합니다. 비워 두면 해당 창고의 적재율은 표시되지 않습니다.</div>
       <div id="capaBox"></div>
+      <div id="relayBox" style="display:none">
+        <h3>웹 중계기</h3>
+        <div class="sm" style="color:var(--muted);font-size:12px;padding:0 2px 8px">브라우저(웹)로 쓸 때만 필요합니다. 관리자에게 받은 중계기 주소와 비밀키를 입력하세요.</div>
+        <input id="rlUrl" placeholder="중계기 주소 (https://…workers.dev)" autocomplete="off" autocapitalize="off" inputmode="url">
+        <input id="rlKey" type="password" placeholder="중계기 비밀키" autocomplete="off">
+      </div>
       <h3>TMS</h3>
       <input id="tmsId" placeholder="TMS 아이디" autocomplete="off" autocapitalize="off">
       <input id="tmsPw" type="password" placeholder="TMS 비밀번호" autocomplete="off">

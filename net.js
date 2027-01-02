@@ -9,6 +9,8 @@
   var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
   var creds = { tms_id: '', tms_pw: '', scm_id: '', scm_pw: '' };      // scale 주소·계정은 설정에서 입력한 값이 scale_<공장>_url/id/pw 로 들어옴 (코드에는 없음)
+  var relay = { url: '', key: '' };      // 웹(폰 브라우저·아이폰)에서 쓰는 클라우드 중계기 주소·비밀키 (설정에서 입력, 코드에는 없음)
+  var relayJar = {};      // 로그인 쿠키: 중계기는 보관하지 않고 이 화면(기기)이 들고 있다가 요청마다 실어 보냄
   var tmsToken = { v: '', ts: 0 }, scmSess = { ts: 0 }, tmsLoginP = null, scmLoginP = null;
   var SESSION_MS = 30 * 60 * 1000;      // 로그인 재사용 시간 (서버가 먼저 끊으면 자동으로 다시 로그인)
   var MAX_PAGES = 6, PAGE_UNIT = 500;   // SCM 재고: 창고당 최대 3,000줄까지 읽음
@@ -44,6 +46,22 @@
       var rj = null; try { rj = await rr.json(); } catch (e) { }
       if (!rr.ok || !rj || rj.status === undefined) throw new Error((rj && rj.message) || ('프로그램 연결 오류 ' + rr.status));
       return { status: rj.status, headers: lowerKeys(rj.headers), data: typeof rj.body === 'string' ? tryJson(rj.body) : rj.body };
+    }
+    // 웹(github.io 등): 클라우드 중계기를 통해 보냄
+    if (!root.Capacitor && relay.url && relay.key) {
+      var host = ''; try { host = new URL(opts.url).hostname; } catch (e0) { }
+      var jar = relayJar[host] || (relayJar[host] = {});
+      var ck = Object.keys(jar).map(function (n) { return n + '=' + jar[n]; }).join('; ');
+      var wr;
+      try {
+        wr = await fetch(relay.url.replace(/\/+$/, '') + '/relay', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': relay.key },
+          body: JSON.stringify({ url: opts.url, method: method, headers: headers, data: opts.data, form: !!opts.form, cookie: ck }) });
+      } catch (e1) { throw new Error('중계기에 연결하지 못했습니다 (중계기 주소 확인)'); }
+      var wj = null; try { wj = await wr.json(); } catch (e2) { }
+      if (wr.status === 401) throw new Error('중계기 비밀키가 맞지 않습니다');
+      if (!wr.ok || !wj || wj.status === undefined) throw new Error((wj && wj.message) || ('중계기 오류 ' + wr.status));
+      (wj.cookies || []).forEach(function (c) { var i = c.indexOf('='); if (i > 0) jar[c.slice(0, i)] = c.slice(i + 1); });
+      return { status: wj.status, headers: lowerKeys(wj.headers), data: typeof wj.body === 'string' ? tryJson(wj.body) : wj.body };
     }
     // 그 밖의 브라우저(점검용). 서버가 허용하지 않으면 막힘.
     var init = { method: method, headers: headers, credentials: 'include' };
@@ -84,7 +102,7 @@
     } finally { clearTimeout(tm); }
   }
 
-  function resetSessions() { tmsToken.v = ''; tmsToken.ts = 0; scmSess.ts = 0; scaleSess = {}; scaleBad = {}; }
+  function resetSessions() { tmsToken.v = ''; tmsToken.ts = 0; scmSess.ts = 0; scaleSess = {}; scaleBad = {}; relayJar = {}; }
   function clearScaleFail() { scaleBad = {}; }      // 설정에서 '저장하고 조회'를 직접 눌렀을 때만 로그인 실패 기록을 지움
 
   async function tmsLogin(force) {
@@ -404,5 +422,5 @@
     };
   }
 
-  root.Net = { resetSessions: resetSessions, clearScaleFail: clearScaleFail, tmsLogin: tmsLogin, fetchLoadRolls: fetchLoadRolls, fetchMoves: fetchMoves, fetchScale: fetchScale, getJson: getJson, creds: creds, tmsToken: tmsToken, http: http, fetchOrders: fetchOrders, fetchStock: fetchStock };
+  root.Net = { resetSessions: resetSessions, clearScaleFail: clearScaleFail, tmsLogin: tmsLogin, fetchLoadRolls: fetchLoadRolls, fetchMoves: fetchMoves, fetchScale: fetchScale, getJson: getJson, creds: creds, relay: relay, tmsToken: tmsToken, http: http, fetchOrders: fetchOrders, fetchStock: fetchStock };
 })(typeof window !== 'undefined' ? window : globalThis);
