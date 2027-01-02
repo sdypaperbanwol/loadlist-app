@@ -5,6 +5,7 @@
   var SCM_BASE = 'http://scm.dygroup.co.kr/wisen.dyscm';
   var SCM_LOGIN_URL = SCM_BASE + '/webApp/wisen/fd/sys/control/LoginC';
   var SCM_INV_URL = SCM_BASE + '/webApp/wisen/in/trn/control/InTrn563AC';
+  var SCM_MOV_URL = SCM_BASE + '/webApp/wisen/in/mov/control/InMov011AC';      // 재고 이동 조회
   var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
   var creds = { tms_id: '', tms_pw: '', scm_id: '', scm_pw: '' };      // scale 주소·계정은 설정에서 입력한 값이 scale_<공장>_url/id/pw 로 들어옴 (코드에는 없음)
@@ -132,17 +133,17 @@
     return scmLoginP;
   }
 
-  async function scmPost(data) {
+  async function scmPost(data, url) {
     var stamp = scmSess.ts;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        var r = await http({ url: SCM_INV_URL, method: 'POST', form: true, data: data });
+        var r = await http({ url: url || SCM_INV_URL, method: 'POST', form: true, data: data });
         var j = r.data;
         if (j && typeof j === 'object' && String(j.returnCode) !== '401') return j;
       } catch (e) { /* 재시도 */ }
       if (attempt === 0) { if (scmSess.ts !== stamp) { /* 다른 요청이 이미 다시 로그인함 */ } else await scmLogin(true); }
     }
-    throw new Error('SCM 재고 조회 실패');
+    throw new Error('SCM 조회 실패');
   }
 
   async function mapLimit(items, limit, fn) {
@@ -243,6 +244,22 @@
     return out;
   }
 
+
+  // ─────────── 재고 이동 (오늘 하루, 조회만) ───────────
+  async function fetchMoves(site) {
+    await scmLogin();
+    var day = todayStr(), rows = [], PAGE = 200;
+    var params = JSON.stringify({ cdCompany: site.cdCompany, noTransactionPlan: '', dtTransactionFr: day, dtTransactionTo: day, noCar: '', idLoginH: creds.scm_id, cdTopPc: '', nmTopPc: '', nmCompany: site.nmCompany, tpSales1: 'Y', tpSales2: 'Y', tpSales3: 'Y' });
+    for (var pg = 1; pg <= 5; pg++) {
+      var j = await scmPost({ params: params, pagingPage: String(pg), pagingUnit: String(PAGE), sortField: '', methodName: 'findM1' }, SCM_MOV_URL);
+      var rs = (j.grid && j.grid.rows) || [];
+      rows = rows.concat(rs);
+      if (rs.length < PAGE) break;
+    }
+    return rows.map(function (r) {      // 화면에 쓰는 값만 남김 (운송사·기사·이동번호는 버림)
+      return { car: String(r.noCar || ''), roll: Math.trunc(parseFloat(r.roll || 0)) || 0, kg: parseFloat(r.qtyConvert || 0) || 0, from: String(r.cdWh || ''), to: String(r.cdMoveWh || ''), fromNm: String(r.nmWh || ''), toNm: String(r.nmMoveWh || ''), seq: String(r.noTransactionSerial || '') };
+    });
+  }
 
   // ─────────── 상차된 롤번호 (TMS 상차 목록) — 카드를 눌렀을 때만 조회 ───────────
   function hhmm(v) {
@@ -383,5 +400,5 @@
     };
   }
 
-  root.Net = { resetSessions: resetSessions, clearScaleFail: clearScaleFail, tmsLogin: tmsLogin, fetchLoadRolls: fetchLoadRolls, fetchScale: fetchScale, getJson: getJson, creds: creds, tmsToken: tmsToken, http: http, fetchOrders: fetchOrders, fetchStock: fetchStock };
+  root.Net = { resetSessions: resetSessions, clearScaleFail: clearScaleFail, tmsLogin: tmsLogin, fetchLoadRolls: fetchLoadRolls, fetchMoves: fetchMoves, fetchScale: fetchScale, getJson: getJson, creds: creds, tmsToken: tmsToken, http: http, fetchOrders: fetchOrders, fetchStock: fetchStock };
 })(typeof window !== 'undefined' ? window : globalThis);

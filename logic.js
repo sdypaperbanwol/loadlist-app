@@ -2,10 +2,10 @@
 (function (root) {
   // 공장별 설정: main=본창고 묶음, ext=그 외(반월은 2창고, 시화는 외부) 묶음
   var SITES = {
-    banwol: { id: 'banwol', name: '반월', kw: '반월', other: '시화', cdTopPc: '9100', nmTopPc: '신대양제지 반월공장',
+    banwol: { id: 'banwol', name: '반월', kw: '반월', other: '시화', cdTopPc: '9100', nmTopPc: '신대양제지 반월공장', cdCompany: '9000', nmCompany: '신대양제지반월(주)',
       main: { label: '본공장', short: '본공장', whs: ['9160'] },
       ext: { label: '2창고', short: '2창고', whs: ['9190'], names: { '9190': '2창고' } } },
-    sihwa: { id: 'sihwa', name: '시화', kw: '시화', other: '반월', cdTopPc: '2200', nmTopPc: '신대양제지 시화공장',
+    sihwa: { id: 'sihwa', name: '시화', kw: '시화', other: '반월', cdTopPc: '2200', nmTopPc: '신대양제지 시화공장', cdCompany: '2000', nmCompany: '신대양제지(주)',
       main: { label: '본공장', short: '본공장', whs: ['2260', '2280'] },
       ext: { label: '외부', short: '외부', whs: ['2261', '2262', '2263', '2270', '2290', '2291', '2292'],
         names: { '2261': '시화 2창고', '2262': '천막A(주차장옆)', '2263': '천막B(대양통운옆)', '2270': 'CY 창고', '2290': '반월2창고', '2291': '임대창고', '2292': '대양천막창고' } } },

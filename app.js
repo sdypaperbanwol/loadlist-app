@@ -137,7 +137,7 @@
     state.busy = true; setBusy(true); setStatus('반월·시화 조회 중…'); setStamp('');
     var ids = ['banwol', 'sihwa'], errs = [];
     try { await N.tmsLogin(); } catch (e) { errs.push('TMS: ' + emsg(e)); }
-    var orders = {}, scales = {}, stocks = {};
+    var orders = {}, scales = {}, stocks = {}, moves = {};
     if (!errs.length) {
       await Promise.all(ids.map(async function (id) {
         var rs = await Promise.allSettled([N.fetchOrders(SITES[id]), N.fetchScale(SITES[id])]);
@@ -145,13 +145,16 @@
       }));
       for (var i = 0; i < ids.length; i++) {      // SCM 로그인이 겹치지 않게 공장별로 차례로
         try { stocks[ids[i]] = { ok: true, v: await N.fetchStock(SITES[ids[i]]) }; } catch (e) { stocks[ids[i]] = { ok: false, e: e }; }
+        try { moves[ids[i]] = { ok: true, v: await N.fetchMoves(SITES[ids[i]]) }; } catch (e) { moves[ids[i]] = { ok: false, e: e }; }
       }
     }
     if (my !== state.req) return;
     state.busy = false; state.lastFetch = Date.now(); startCooldown();
     ids.forEach(function (id) {
       if (!orders[id]) return;
-      var prev = state.data[id] || {}, d = { rep: prev.rep, scale: prev.scale, scaleErr: '' }, nm = SITES[id].name;
+      var prev = state.data[id] || {}, d = { rep: prev.rep, scale: prev.scale, scaleErr: '', moves: prev.moves, movesErr: '' }, nm = SITES[id].name;
+      var mv = moves[id];
+      if (mv && mv.ok) d.moves = mv.v; else if (mv) { d.movesErr = emsg(mv.e); errs.push(nm + ' 이동: ' + d.movesErr); }
       var o = orders[id], st = stocks[id], sc = scales[id];
       if (o.status === 'rejected') errs.push(nm + ' TMS: ' + emsg(o.reason));
       if (!st.ok) errs.push(nm + ' SCM: ' + emsg(st.e));
@@ -175,7 +178,7 @@
 
   // ───────── 공통 그리기 ─────────
   function chip(text, cls) { return el('span', { class: 'chip ' + (cls || ''), text: text }); }
-  function renderAll() { ensureStockSite(); use(state.stockSite); renderLabels(); renderOrders(); renderGateTab(); renderStock(); }
+  function renderAll() { ensureStockSite(); use(state.stockSite); renderLabels(); renderOrders(); renderMoveTab(); renderGateTab(); renderStock(); }
 
   // ───────── 공장 선택 버튼 줄 (출하·계근·제품 재고 공통, 하나만 선택. PC에는 '전체'도 있음) ─────────
   function isPC() { return !!(window.matchMedia && window.matchMedia('(min-width:820px)').matches); }
@@ -185,10 +188,11 @@
     return [en.indexOf(state.stockSite) >= 0 ? state.stockSite : en[0]];
   }
   function orderCount(id) { var d = state.data[id]; return d && d.rep ? d.rep['차량'].reduce(function (n, v) { return n + v['오더'].length; }, 0) : null; }
+  function moveCount(id) { var d = state.data[id]; return d && d.moves ? d.moves.length : null; }
   function gateTotal(id) { var g = gateCounts(id); return g ? g.prodN + g.raw + g.sub + g.wait : null; }
   function renderSegs() {
     var en = enabledSites();
-    [['segProd', orderCount], ['siteSeg', null], ['segRaw', gateTotal]].forEach(function (p) {
+    [['segProd', orderCount], ['segMove', moveCount], ['siteSeg', null], ['segRaw', gateTotal]].forEach(function (p) {
       var box = $(p[0]); if (!box) return; box.textContent = '';
       box.style.display = en.length > 1 ? '' : 'none';
       en.forEach(function (id) {
@@ -622,6 +626,42 @@
       });
     });
     box.appendChild(el('div', { class: 'status', style: 'grid-column:1/-1;order:9999', text: '색이 칠해진 줄 = 출하 탭에 배차된 차량 · 1111 같은 시험용 번호는 제외됩니다.' }));
+  }
+
+  // ───────── 이동 (오늘 재고 이동: 본공장↔2창고 등) ─────────
+  function whGroup(site, cd, nm) {      // 창고 코드 → 화면 용어(본공장 / 2창고·외부)
+    if (site.main.whs.indexOf(cd) >= 0) return site.main.short;
+    if (site.ext.whs.indexOf(cd) >= 0) return (site.ext.names && site.ext.names[cd]) || site.ext.short;
+    return nm || cd;
+  }
+  function renderMoveTab() {
+    var box = $('moveBox'); box.textContent = ''; box.className = 'cols rows';
+    var ids = shownSites(), ds = ids.map(function (id) { return state.data[id]; });
+    box.style.setProperty('--n', ids.length); box.classList.toggle('one', ids.length === 1);
+    var ord = function (k, q) { return '--o:' + (k * 100 + q); };
+    ids.forEach(function (id, k) {
+      var d = ds[k], site = SITES[id], rows = d && d.moves, cell = el('div', { class: 'rc hdc s-' + id, style: ord(k, 0) });
+      var lines = [];
+      if (rows) {
+        var cars = {}, roll = 0, kg = 0;
+        rows.forEach(function (r) { cars[last4(r.car)] = 1; roll += r.roll; kg += r.kg; });
+        lines = ['이동 ' + rows.length + '건 · 차량 ' + Object.keys(cars).length + '대', 'Roll ' + roll + ' · ' + numKg(kg) + 'kg'];
+      }
+      cell.appendChild(colHead(site.name, lines));
+      if (d && d.movesErr) cell.appendChild(el('div', { class: 'gate-note', text: d.movesErr }));
+      box.appendChild(cell);
+    });
+    ids.forEach(function (id, k) {
+      var d = ds[k], site = SITES[id], rows = d && d.moves, cell = el('div', { class: 'rc s-' + id, style: ord(k, 10) }), list = el('div', { class: 'gate-list' });
+      if (!rows) list.appendChild(el('div', { class: 'gate-e', text: '조회 후 표시됩니다.' }));
+      else if (!rows.length) list.appendChild(el('div', { class: 'gate-e', text: '오늘 이동이 없습니다.' }));
+      else rows.slice().sort(function (a, b) { return a.seq < b.seq ? 1 : a.seq > b.seq ? -1 : 0; }).forEach(function (r) {
+        var dir = whGroup(site, r.from, r.fromNm) + '→' + whGroup(site, r.to, r.toNm);
+        list.appendChild(el('div', { class: 'gate-r', title: r.fromNm + ' → ' + r.toNm },
+          el('b', { text: last4(r.car) }), el('em', { text: dir }), el('span', { class: 't', text: numKg(r.kg) + 'kg' }), el('span', { class: 'el', text: r.roll + '롤' })));
+      });
+      cell.appendChild(list); box.appendChild(cell);
+    });
   }
 
   // ───────── 재고표 ─────────
